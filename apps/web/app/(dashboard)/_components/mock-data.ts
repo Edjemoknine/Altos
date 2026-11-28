@@ -1,4 +1,4 @@
-import type { AgentTone, DemoAgent } from "@/types/agents";
+import type { DemoAgent } from "@/types/agents";
 
 export const seedAgents: [DemoAgent, ...DemoAgent[]] = [
   {
