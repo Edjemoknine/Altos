@@ -76,6 +76,8 @@ export async function ingestDocument({
     chunks.map((chunk) => chunk.pageContent),
     {
       onBatchUsage: async (usage) => {
+        const requestId = randomUUID();
+
         try {
           await recordUsage({
             organizationId,
@@ -89,8 +91,8 @@ export async function ingestDocument({
             outputTokens: null,
             totalTokens: usage.totalTokens,
             measurement: "measured",
-            requestId: randomUUID(),
-            idempotencyKey: `document-embedding:${documentId}:${randomUUID()}`,
+            requestId,
+            idempotencyKey: `document-embedding:${documentId}:${requestId}`,
             metadata: {
               embeddingType: "document",
               documentId,
@@ -102,6 +104,43 @@ export async function ingestDocument({
           });
         } catch (error) {
           console.error("Failed to record document embedding usage:", error);
+        }
+      },
+
+      onBatchError: async (failure) => {
+        const requestId = randomUUID();
+
+        try {
+          await recordUsage({
+            organizationId,
+            agentId,
+            source: "system",
+            operation: "embedding",
+            status: "failed",
+            provider: "openai",
+            model: EMBEDDING_MODEL,
+            measurement: "unavailable",
+            requestId,
+            idempotencyKey: `document-embedding:${documentId}:${requestId}`,
+            metadata: {
+              embeddingType: "document",
+              documentId,
+              sourceId,
+              chunksProcessed: 0,
+              attemptedChunks: failure.chunkCount,
+              batchNumber: failure.batchNumber,
+              totalBatches: failure.totalBatches,
+              error:
+                failure.error instanceof Error
+                  ? failure.error.message
+                  : "Unknown document embedding error",
+            },
+          });
+        } catch (error) {
+          console.error(
+            "Failed to record failed document embedding usage:",
+            error,
+          );
         }
       },
     },

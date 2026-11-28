@@ -198,6 +198,8 @@ export async function* streamChatResponse({
   });
 
   // 10. Stream the OpenAI response.
+
+  // 10. Stream the OpenAI response.
   let assistantResponse = "";
 
   let usage:
@@ -209,33 +211,71 @@ export async function* streamChatResponse({
     | undefined;
 
   const requestId = randomUUID();
-  const stream = await chatModel.stream(promptMessages);
 
-  for await (const chunk of stream) {
-    if (chunk.usage_metadata) {
-      usage = {
-        inputTokens: chunk.usage_metadata.input_tokens,
-        outputTokens: chunk.usage_metadata.output_tokens,
-        totalTokens: chunk.usage_metadata.total_tokens,
+  try {
+    const stream = await chatModel.stream(promptMessages);
+
+    for await (const chunk of stream) {
+      if (chunk.usage_metadata) {
+        usage = {
+          inputTokens: chunk.usage_metadata.input_tokens,
+          outputTokens: chunk.usage_metadata.output_tokens,
+          totalTokens: chunk.usage_metadata.total_tokens,
+        };
+      }
+
+      const token = extractText(chunk.content);
+
+      if (!token) {
+        continue;
+      }
+
+      assistantResponse += token;
+
+      yield {
+        type: "token",
+        token,
       };
     }
 
-    const token = extractText(chunk.content);
+    if (!assistantResponse.trim()) {
+      throw new Error("The AI model returned an empty response");
+    }
+  } catch (error) {
+    try {
+      await recordUsage({
+        organizationId: agent.organizationId,
+        agentId: agent.id,
 
-    if (!token) {
-      continue;
+        source,
+        operation: "chat",
+        status: "failed",
+
+        provider: "openai",
+        model: "gpt-4.1-mini",
+
+        inputTokens: usage?.inputTokens ?? null,
+        outputTokens: usage?.outputTokens ?? null,
+        totalTokens: usage?.totalTokens ?? null,
+
+        measurement: usage ? "measured" : "unavailable",
+
+        requestId,
+        idempotencyKey: `chat-failed:${requestId}`,
+
+        metadata: {
+          conversationId: conversationIdToUse,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Unknown chat generation error",
+        },
+      });
+    } catch (usageError) {
+      console.error("Failed to record failed chat usage:", usageError);
     }
 
-    assistantResponse += token;
-
-    yield {
-      type: "token",
-      token,
-    };
-  }
-
-  if (!assistantResponse.trim()) {
-    throw new Error("The AI model returned an empty response");
+    throw error;
   }
 
   // 11. Persist the completed assistant response.

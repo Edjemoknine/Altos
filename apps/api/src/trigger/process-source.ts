@@ -77,7 +77,10 @@ export const processSource = task({
 
       // Retrieve every document belonging to this source.
       const sourceDocuments = await db
-        .select({ id: documents.id })
+        .select({
+          id: documents.id,
+          ingestionStatus: documents.ingestionStatus,
+        })
         .from(documents)
         .where(
           and(
@@ -88,40 +91,65 @@ export const processSource = task({
         )
         .orderBy(asc(documents.createdAt));
 
+      const pendingDocuments = sourceDocuments.filter(
+        (document) => document.ingestionStatus !== "completed",
+      );
       if (sourceDocuments.length === 0) {
         throw new Error(`No extracted documents found for source ${source.id}`);
       }
 
-      console.log("Found documents for ingestion", {
-        sourceId: source.id,
-        totalDocuments: sourceDocuments.length,
-      });
+      if (pendingDocuments.length === 0) {
+        await updateIngestionStatus(job.id, source.id, "completed");
+
+        return {
+          success: true,
+          jobId,
+          sourceId: source.id,
+          totalDocuments: sourceDocuments.length,
+          totalChunks: 0,
+          totalEmbeddings: 0,
+          skipped: true,
+        };
+      }
 
       let totalChunks = 0;
       let totalEmbeddings = 0;
 
       // Process documents sequentially.
-      for (let i = 0; i < sourceDocuments.length; i++) {
-        const document = sourceDocuments[i]!;
+      for (let i = 0; i < pendingDocuments.length; i++) {
+        const document = pendingDocuments[i]!;
 
-        console.log("Processing document", {
-          documentId: document.id,
-          documentNumber: i + 1,
-          totalDocuments: sourceDocuments.length,
-        });
+        await db
+          .update(documents)
+          .set({ ingestionStatus: "processing" })
+          .where(eq(documents.id, document.id));
 
-        const ingestionResult = await ingestDocument({
-          documentId: document.id,
-          organizationId: job.organizationId,
-          agentId: job.agentId,
-          sourceId: source.id,
-        });
+        try {
+          const ingestionResult = await ingestDocument({
+            documentId: document.id,
+            organizationId: job.organizationId,
+            agentId: job.agentId,
+            sourceId: source.id,
+          });
 
-        totalChunks += ingestionResult.totalChunks;
-        totalEmbeddings += ingestionResult.totalEmbeddings;
+          totalChunks += ingestionResult.totalChunks;
+          totalEmbeddings += ingestionResult.totalEmbeddings;
+
+          await db
+            .update(documents)
+            .set({ ingestionStatus: "completed" })
+            .where(eq(documents.id, document.id));
+        } catch (error) {
+          await db
+            .update(documents)
+            .set({ ingestionStatus: "failed" })
+            .where(eq(documents.id, document.id));
+
+          throw error;
+        }
 
         const documentProgress = Math.round(
-          ((i + 1) / sourceDocuments.length) * progressRange,
+          ((i + 1) / pendingDocuments.length) * progressRange,
         );
 
         const progress = progressOffset + documentProgress;
@@ -135,11 +163,6 @@ export const processSource = task({
               eq(ingestionJobs.organizationId, job.organizationId),
             ),
           );
-
-        console.log("Document ingestion completed", {
-          documentId: document.id,
-          progress,
-        });
       }
 
       await updateIngestionStatus(job.id, source.id, "completed");

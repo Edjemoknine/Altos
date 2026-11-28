@@ -1,0 +1,1 @@
+ALTER TABLE "documents" ADD COLUMN "ingestion_status" varchar DEFAULT 'pending' NOT NULL;

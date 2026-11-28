@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "eb4859a7-2960-4655-a203-ce93b6c1a529",
+  "prevIds": [
+    "a055d2b4-0121-4b81-9b1b-7dfd8558fe57"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "documents",
+        "ingestion_status"
+      ],
+      "writes": [
+        "s|col|public.documents.ingestion_status",
+        "n|col|public.documents.ingestion_status",
+        "e|col|public.documents.ingestion_status"
+      ],
+      "reads": [
+        "n|tbl|public.documents",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "documents",
+        "name": "ingestion_status",
+        "type": "varchar",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

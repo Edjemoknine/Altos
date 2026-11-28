@@ -42,13 +42,47 @@ export async function retrieveRelevantChunks({
 
   const limit = Math.min(Math.max(1, Math.floor(topK)), MAX_TOP_K);
 
-  // 1. Generate query embedding.
-  const embeddingResult = await embedQuery(normalizedQuery);
-  const queryEmbedding = embeddingResult.vector;
-
-  // 2. Record query embedding usage.
+  // 1. Generate query embedding and track usage.
   const requestId = randomUUID();
 
+  let embeddingResult: Awaited<ReturnType<typeof embedQuery>>;
+
+  try {
+    embeddingResult = await embedQuery(normalizedQuery);
+  } catch (error) {
+    try {
+      await recordUsage({
+        organizationId,
+        agentId,
+        source,
+        operation: "embedding",
+        status: "failed",
+        provider: "openai",
+        model: EMBEDDING_MODEL,
+        measurement: "unavailable",
+        requestId,
+        idempotencyKey: `query-embedding:${requestId}`,
+        metadata: {
+          embeddingType: "query",
+          error:
+            error instanceof Error
+              ? error.message
+              : "Unknown query embedding error",
+        },
+      });
+    } catch (usageError) {
+      console.error(
+        "Failed to record failed query embedding usage:",
+        usageError,
+      );
+    }
+
+    throw error;
+  }
+
+  const queryEmbedding = embeddingResult.vector;
+
+  // 2. Record successful query embedding usage.
   try {
     await recordUsage({
       organizationId,

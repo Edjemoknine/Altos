@@ -8,6 +8,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  varchar,
 } from "drizzle-orm/pg-core";
 import { agents } from "./agent.ts";
 import { sources } from "./source.ts";
@@ -41,6 +42,11 @@ export const documents = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
+    ingestionStatus: varchar("ingestion_status", {
+      enum: ["pending", "processing", "completed", "failed"],
+    })
+      .notNull()
+      .default("pending"),
   },
   (table) => [
     index("documents_source_id_idx").on(table.sourceId),
