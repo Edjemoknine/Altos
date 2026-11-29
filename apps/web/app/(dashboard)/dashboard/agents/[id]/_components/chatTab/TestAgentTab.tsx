@@ -46,7 +46,7 @@ export function TestAgentTab({ agentName, agentId }: TestAgentTabProps) {
         </span>
       </div>
 
-      <TestAgentMessages messages={messages} />
+      <TestAgentMessages isRestoring={isRestoring} messages={messages} />
 
       <TestAgentComposer
         key={agentId}

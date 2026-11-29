@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { Building2, Check, MailPlus, Plus, Users } from "lucide-react";
@@ -10,14 +11,32 @@ import {
   listOrganizationInvitations,
   listOrganizationMembers,
 } from "@/services/organization.service";
-import { CreateOrganizationDialog } from "../../_components/create-organization-dialog";
-import { InviteMemberForm } from "../../_components/invite-member-form";
 import {
+  DialogLoadingSkeleton,
+  InlineFormSkeleton,
+  OrganizationListSkeleton,
+  OrganizationRowsSkeleton,
   PageHeading,
   Panel,
   PanelHeading,
   PrimaryButton,
 } from "../../_components/dashboard-ui";
+
+const CreateOrganizationDialog = dynamic(
+  () =>
+    import("../../_components/create-organization-dialog").then(
+      (module) => module.CreateOrganizationDialog,
+    ),
+  { loading: () => <DialogLoadingSkeleton /> },
+);
+
+const InviteMemberForm = dynamic(
+  () =>
+    import("../../_components/invite-member-form").then(
+      (module) => module.InviteMemberForm,
+    ),
+  { loading: () => <InlineFormSkeleton /> },
+);
 
 type OrganizationTab = "organizations" | "members" | "invitations";
 
@@ -52,6 +71,12 @@ export default function OrganizationsPage() {
   >([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [invitationsLoading, setInvitationsLoading] = useState(false);
+  const [membersOrganizationId, setMembersOrganizationId] = useState<
+    string | null
+  >(null);
+  const [invitationsOrganizationId, setInvitationsOrganizationId] = useState<
+    string | null
+  >(null);
   const [membersError, setMembersError] = useState("");
   const [invitationsError, setInvitationsError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -69,10 +94,14 @@ export default function OrganizationsPage() {
 
     void listOrganizationMembers(organizationId)
       .then((result) => {
-        if (!cancelled) setMembers(result.members);
+        if (!cancelled) {
+          setMembers(result.members);
+          setMembersOrganizationId(organizationId);
+        }
       })
       .catch((error: unknown) => {
         if (!cancelled) {
+          setMembersOrganizationId(organizationId);
           setMembersError(
             error instanceof Error
               ? error.message
@@ -98,10 +127,14 @@ export default function OrganizationsPage() {
 
     void listOrganizationInvitations(organizationId)
       .then((result) => {
-        if (!cancelled) setInvitations(result);
+        if (!cancelled) {
+          setInvitations(result);
+          setInvitationsOrganizationId(organizationId);
+        }
       })
       .catch((error: unknown) => {
         if (!cancelled) {
+          setInvitationsOrganizationId(organizationId);
           setInvitationsError(
             error instanceof Error
               ? error.message
@@ -247,9 +280,7 @@ export default function OrganizationsPage() {
             )}
 
             {!organizationsQuery.error && organizationsQuery.isPending && (
-              <Panel className="p-6 text-sm text-[#879087]">
-                Loading your organizations...
-              </Panel>
+              <OrganizationListSkeleton />
             )}
 
             {!organizationsQuery.error &&
@@ -277,7 +308,9 @@ export default function OrganizationsPage() {
                 </Panel>
               )}
 
-            {!organizationsQuery.error && organizations.length > 0 && (
+            {!organizationsQuery.error &&
+              !organizationsQuery.isPending &&
+              organizations.length > 0 && (
               <Panel className="overflow-hidden">
                 <PanelHeading
                   title="Your organizations"
@@ -354,7 +387,9 @@ export default function OrganizationsPage() {
 
         {activeTab === "members" && (
           <>
-            {!organizationId ? (
+            {activeOrganizationQuery.isPending ? (
+              <OrganizationRowsSkeleton title="Members" />
+            ) : !organizationId ? (
               <Panel className="p-6 text-sm text-[#879087]">
                 Select or create an organization to manage its members.
               </Panel>
@@ -375,10 +410,9 @@ export default function OrganizationsPage() {
                       {membersError}
                     </p>
                   )}
-                  {membersLoading ? (
-                    <p className="px-5 py-6 text-xs text-[#879087]">
-                      Loading members...
-                    </p>
+                  {membersLoading ||
+                  membersOrganizationId !== organizationId ? (
+                    <OrganizationRowsSkeleton insidePanel title="Members" />
                   ) : !membersError && members.length === 0 ? (
                     <p className="px-5 py-6 text-xs text-[#879087]">
                       No members found for this organization.
@@ -428,7 +462,9 @@ export default function OrganizationsPage() {
 
         {activeTab === "invitations" && (
           <>
-            {!organizationId ? (
+            {activeOrganizationQuery.isPending ? (
+              <OrganizationRowsSkeleton title="Invitations" />
+            ) : !organizationId ? (
               <Panel className="p-6 text-sm text-[#879087]">
                 Select or create an organization to manage its invitations.
               </Panel>
@@ -449,10 +485,12 @@ export default function OrganizationsPage() {
                       {invitationsError}
                     </p>
                   )}
-                  {invitationsLoading ? (
-                    <p className="px-5 py-6 text-xs text-[#879087]">
-                      Loading invitations...
-                    </p>
+                  {invitationsLoading ||
+                  invitationsOrganizationId !== organizationId ? (
+                    <OrganizationRowsSkeleton
+                      insidePanel
+                      title="Invitations"
+                    />
                   ) : !invitationsError && invitations.length === 0 ? (
                     <p className="px-5 py-6 text-xs text-[#879087]">
                       No invitations have been sent yet.
@@ -519,10 +557,12 @@ export default function OrganizationsPage() {
         )}
       </section>
 
-      <CreateOrganizationDialog
-        onClose={() => setCreateOpen(false)}
-        open={createOpen}
-      />
+      {createOpen && (
+        <CreateOrganizationDialog
+          onClose={() => setCreateOpen(false)}
+          open={createOpen}
+        />
+      )}
     </>
   );
 }

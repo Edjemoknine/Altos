@@ -9,6 +9,7 @@ import {
   inputClassName,
   Panel,
   PrimaryButton,
+  SkeletonBlock,
   SecondaryButton,
 } from "../../../../_components/dashboard-ui";
 
@@ -220,15 +221,34 @@ export function ApiKeyTab({ agentId }: ApiKeyTabProps) {
               Existing keys
             </h3>
 
-            <span className="text-[11px] text-[#879087]">
-              {keys.length} {keys.length === 1 ? "key" : "keys"}
-            </span>
+            {isLoading ? (
+              <SkeletonBlock className="h-3 w-12" />
+            ) : (
+              <span className="text-[11px] text-[#879087]">
+                {keys.length} {keys.length === 1 ? "key" : "keys"}
+              </span>
+            )}
           </div>
 
           {isLoading ? (
-            <p className="rounded-xl bg-[#fbfcfa] px-4 py-6 text-center text-xs text-[#879087]">
-              Loading widget keys...
-            </p>
+            <div
+              aria-busy="true"
+              aria-label="Loading widget keys"
+              className="space-y-3 rounded-xl border border-[#e8ece5] p-4"
+              role="status"
+            >
+              <span className="sr-only">Loading widget keys...</span>
+              {Array.from({ length: 3 }, (_, index) => (
+                <div className="flex items-center gap-3" key={index}>
+                  <SkeletonBlock className="size-8 rounded-lg" />
+                  <div className="min-w-0 flex-1">
+                    <SkeletonBlock className="h-3 w-32" />
+                    <SkeletonBlock className="mt-2 h-2.5 w-48" />
+                  </div>
+                  <SkeletonBlock className="size-8 rounded-lg" />
+                </div>
+              ))}
+            </div>
           ) : isError ? (
             <p className="rounded-xl border border-[#f0d8d2] bg-[#fff8f6] px-4 py-4 text-xs text-[#9a6257]">
               {error instanceof Error

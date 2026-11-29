@@ -17,22 +17,50 @@ import {
   MessageScrollerViewport,
 } from "@repo/ui/components/message-scroller";
 
+import { SkeletonBlock } from "@/app/(dashboard)/_components/dashboard-ui";
 import type { TestChatMessage } from "./test-agent-chat.types";
 
 export function TestAgentMessages({
   messages,
+  isRestoring,
 }: {
   messages: TestChatMessage[];
+  isRestoring: boolean;
 }) {
   return (
     <MessageScrollerProvider>
       <MessageScroller className="h-90 min-h-62.5 max-h-90 bg-[#fbfcfa]">
         <MessageScrollerViewport
+          aria-busy={isRestoring}
           aria-live="polite"
           className="px-5 py-5 sm:px-6"
         >
           <MessageScrollerContent className="gap-4">
-            {messages.map((message, index) => (
+            {isRestoring && (
+              <span className="sr-only" role="status">
+                Restoring conversation...
+              </span>
+            )}
+            {isRestoring
+              ? Array.from({ length: 3 }, (_, index) => (
+                  <MessageScrollerItem
+                    key={`message-skeleton-${index}`}
+                    scrollAnchor={index === 2}
+                  >
+                    <div
+                      className={`flex w-full ${
+                        index === 1 ? "justify-end" : "justify-start"
+                      }`}
+                    >
+                      <SkeletonBlock
+                        className={`h-12 ${
+                          index === 1 ? "w-2/3" : "w-3/4"
+                        } rounded-2xl`}
+                      />
+                    </div>
+                  </MessageScrollerItem>
+                ))
+              : messages.map((message, index) => (
               <MessageScrollerItem
                 key={message.id}
                 scrollAnchor={index === messages.length - 1}
@@ -101,7 +129,7 @@ export function TestAgentMessages({
                   </MessageContent>
                 </Message>
               </MessageScrollerItem>
-            ))}
+                ))}
           </MessageScrollerContent>
         </MessageScrollerViewport>
 

@@ -1,11 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import { authClient } from "@/auth/auth-client";
 import { Building2, Check, ChevronDown, Plus } from "lucide-react";
-import { CreateOrganizationDialog } from "./create-organization-dialog";
+import { DialogLoadingSkeleton, SkeletonBlock } from "./dashboard-ui";
+
+const CreateOrganizationDialog = dynamic(
+  () =>
+    import("./create-organization-dialog").then(
+      (module) => module.CreateOrganizationDialog,
+    ),
+  { loading: () => <DialogLoadingSkeleton /> },
+);
 
 type Organization = NonNullable<
   ReturnType<typeof authClient.useListOrganizations>["data"]
@@ -53,6 +62,9 @@ export function OrganizationSwitcher({
   return (
     <div className="relative">
       <Button
+        aria-busy={
+          activeOrganizationQuery.isPending || organizationsQuery.isPending
+        }
         aria-expanded={open}
         aria-haspopup="menu"
         className="h-auto w-full justify-start hover:bg-primary-foreground aria-expanded:bg-primary-foreground cursor-pointer gap-3 rounded-xl border border-white/10  px-3 py-2.5 text-left text-white "
@@ -65,14 +77,32 @@ export function OrganizationSwitcher({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-xs font-medium text-white">
-            {activeOrganization?.name ?? "Select organization"}
+            {activeOrganizationQuery.isPending ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-3 w-28 animate-pulse rounded-full bg-white/15"
+                />
+                <span className="sr-only">Loading active organization</span>
+              </>
+            ) : (
+              activeOrganization?.name ?? "Select organization"
+            )}
           </span>
-          <span className="mt-0.5 block text-[10px] text-white/40">
-            {organizationsQuery.isPending
-              ? "Loading organizations..."
-              : organizations.length === 1
-                ? "1 organization"
-                : `${organizations.length} organizations`}
+        <span className="mt-0.5 flex h-3 items-center text-[10px] text-white/40">
+          {organizationsQuery.isPending ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="inline-block h-2 w-20 animate-pulse rounded-full bg-white/15"
+              />
+              <span className="sr-only">Loading organizations</span>
+            </>
+          ) : organizations.length === 1 ? (
+            "1 organization"
+          ) : (
+            `${organizations.length} organizations`
+          )}
           </span>
         </span>
         <ChevronDown aria-hidden="true" className="size-4 text-white/40" />
@@ -88,9 +118,20 @@ export function OrganizationSwitcher({
             Switch organization
           </p>
           {organizationsQuery.isPending ? (
-            <p className="px-2 py-2 text-xs text-white/55">
-              Loading organizations...
-            </p>
+            <div
+              aria-busy="true"
+              aria-label="Loading organizations"
+              className="space-y-2 px-1 py-2"
+              role="status"
+            >
+              <span className="sr-only">Loading organizations...</span>
+              {Array.from({ length: 3 }, (_, index) => (
+                <SkeletonBlock
+                  className="h-9 w-full rounded-lg bg-white/10"
+                  key={index}
+                />
+              ))}
+            </div>
           ) : organizations.length ? (
             organizations.map((organization) => {
               const isActive = organization.id === activeOrganization?.id;
@@ -166,14 +207,16 @@ export function OrganizationSwitcher({
         </div>
       )}
 
-      <CreateOrganizationDialog
-        onClose={() => setCreateOpen(false)}
-        onCreated={() => {
-          setError("");
-          onNavigate?.();
-        }}
-        open={createOpen}
-      />
+      {createOpen && (
+        <CreateOrganizationDialog
+          onClose={() => setCreateOpen(false)}
+          onCreated={() => {
+            setError("");
+            onNavigate?.();
+          }}
+          open
+        />
+      )}
     </div>
   );
 }

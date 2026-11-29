@@ -6,7 +6,11 @@ import { ArrowLeft } from "lucide-react";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { authClient } from "@/auth/auth-client";
-import { PageHeading, Panel } from "../../../_components/dashboard-ui";
+import {
+  AgentDetailSkeleton,
+  PageHeading,
+  Panel,
+} from "../../../_components/dashboard-ui";
 import { AgentTabs } from "./_components/AgentTabs";
 import { useAgent } from "@/services/agent/agent.service";
 
@@ -31,15 +35,13 @@ export default function AgentDetailPage() {
       </Link>
 
       {isOrganizationPending ? (
-        <Panel className="p-6 text-sm text-[#879087]">
-          Loading your organization...
-        </Panel>
+        <AgentDetailSkeleton />
       ) : !activeOrganization?.id ? (
         <Panel className="p-6 text-sm text-[#879087]">
           Select an organization to view this agent.
         </Panel>
       ) : agentQuery.isPending ? (
-        <Panel className="p-6 text-sm text-[#879087]">Loading agent...</Panel>
+        <AgentDetailSkeleton />
       ) : agentQuery.isError ? (
         <Panel className="flex flex-col items-start gap-3 p-6">
           <p className="text-sm font-semibold text-[#344137]">

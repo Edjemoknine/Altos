@@ -23,6 +23,7 @@ import {
   Volume2,
 } from "lucide-react";
 import {
+  DashboardOverviewSkeleton,
   MetricCard,
   PageHeading,
   Panel,
@@ -88,17 +89,13 @@ export default function DashboardOverviewPage() {
       />
 
       {isOrganizationPending ? (
-        <Panel className="p-6 text-sm text-[#879087]">
-          Loading your organization...
-        </Panel>
+        <DashboardOverviewSkeleton />
       ) : !activeOrganization ? (
         <Panel className="p-6 text-sm text-[#879087]">
           Select an organization to view its analytics.
         </Panel>
       ) : analyticsQuery.isPending ? (
-        <Panel className="p-6 text-sm text-[#879087]">
-          Loading workspace analytics...
-        </Panel>
+        <DashboardOverviewSkeleton />
       ) : analyticsQuery.isError ? (
         <Panel className="flex flex-col items-start gap-3 p-6">
           <p className="text-sm font-semibold text-[#344137]">

@@ -23,6 +23,7 @@ import {
   PageHeading,
   Panel,
   PrimaryButton,
+  SkeletonBlock,
   textareaClassName,
 } from "../../../_components/dashboard-ui";
 import { useCreateAgent } from "@/services/agent/agent.service";
@@ -245,9 +246,15 @@ export default function NewAgentPage() {
           )}
 
           {isOrganizationPending && (
-            <p className="text-xs text-[#879087]">
-              Loading your active organization...
-            </p>
+            <div
+              aria-busy="true"
+              aria-label="Loading active organization"
+              className="flex items-center gap-2"
+              role="status"
+            >
+              <span className="sr-only">Loading active organization...</span>
+              <SkeletonBlock className="h-3 w-48" />
+            </div>
           )}
 
           {!isOrganizationPending && !activeOrganization && (

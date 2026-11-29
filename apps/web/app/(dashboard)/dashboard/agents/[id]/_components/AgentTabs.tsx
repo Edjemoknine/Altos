@@ -1,14 +1,39 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Button } from "@repo/ui/components/button";
 import type { Agent } from "@/types/agents";
 import { AgentApiKeyProvider } from "./AgentApiKeyContext";
-import { AgentConfigurationTab } from "./AgentConfigurationTab";
-import { ApiKeyTab } from "./ApiKeyTab";
-import { EmbedWidgetTab } from "./EmbedWidgetTab";
-import { TestAgentTab } from "./chatTab/TestAgentTab";
-import { KnowledgeBaseTab } from "./dataTab/KnowledgeBaseTab";
+import { AgentTabPanelSkeleton } from "../../../../_components/dashboard-ui";
+
+const AgentConfigurationTab = dynamic(
+  () =>
+    import("./AgentConfigurationTab").then(
+      (module) => module.AgentConfigurationTab,
+    ),
+  { loading: () => <AgentTabPanelSkeleton /> },
+);
+const KnowledgeBaseTab = dynamic(
+  () =>
+    import("./dataTab/KnowledgeBaseTab").then(
+      (module) => module.KnowledgeBaseTab,
+    ),
+  { loading: () => <AgentTabPanelSkeleton /> },
+);
+const ApiKeyTab = dynamic(
+  () => import("./ApiKeyTab").then((module) => module.ApiKeyTab),
+  { loading: () => <AgentTabPanelSkeleton /> },
+);
+const EmbedWidgetTab = dynamic(
+  () => import("./EmbedWidgetTab").then((module) => module.EmbedWidgetTab),
+  { loading: () => <AgentTabPanelSkeleton /> },
+);
+const TestAgentTab = dynamic(
+  () =>
+    import("./chatTab/TestAgentTab").then((module) => module.TestAgentTab),
+  { loading: () => <AgentTabPanelSkeleton /> },
+);
 
 type AgentTab = "configuration" | "knowledge" | "api-key" | "embed" | "test";
 

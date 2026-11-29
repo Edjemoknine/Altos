@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { OrganizationSwitcher } from "./organization-switcher";
+import { SkeletonBlock } from "./dashboard-ui";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -39,6 +40,65 @@ type SidebarContentProps = {
   isSigningOut: boolean;
   signOutError?: string;
 };
+
+function DashboardShellSkeleton() {
+  return (
+    <main
+      aria-busy="true"
+      aria-label="Loading your dashboard"
+      className="min-h-screen bg-[#f7f8f4]"
+      role="status"
+    >
+      <span className="sr-only">Loading your account...</span>
+      <aside className="fixed inset-y-0 left-0 hidden w-[248px] space-y-8 bg-[#111b15] p-5 lg:block">
+        <div className="flex items-center gap-3">
+          <SkeletonBlock className="size-9 rounded-xl bg-white/10" />
+          <SkeletonBlock className="h-5 w-20 bg-white/10" />
+        </div>
+        <SkeletonBlock className="h-11 w-full rounded-xl bg-white/10" />
+        <div className="space-y-3">
+          <SkeletonBlock className="h-3 w-16 bg-white/10" />
+          {Array.from({ length: 5 }, (_, index) => (
+            <SkeletonBlock
+              className="h-10 w-full rounded-xl bg-white/10"
+              key={index}
+            />
+          ))}
+        </div>
+        <SkeletonBlock className="mt-24 h-28 w-full rounded-2xl bg-white/10" />
+      </aside>
+      <div className="lg:pl-[248px]">
+        <header className="flex h-[68px] items-center justify-between border-b border-[#e8ebe3] px-5 sm:px-8">
+          <SkeletonBlock className="h-3 w-40" />
+          <SkeletonBlock className="size-9 rounded-full" />
+        </header>
+        <div className="mx-auto max-w-[1500px] space-y-6 p-5 sm:p-8">
+          <div className="mb-8">
+            <SkeletonBlock className="h-3 w-28" />
+            <SkeletonBlock className="mt-3 h-8 w-64" />
+            <SkeletonBlock className="mt-3 h-3 w-80 max-w-full" />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                className="rounded-2xl bg-white p-6 ring-1 ring-[#e7eae3]"
+                key={index}
+              >
+                <SkeletonBlock className="h-3 w-24" />
+                <SkeletonBlock className="mt-5 h-7 w-32" />
+                <SkeletonBlock className="mt-2 h-3 w-36" />
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-5 xl:grid-cols-[1.55fr_0.75fr]">
+            <SkeletonBlock className="h-80 rounded-2xl" />
+            <SkeletonBlock className="h-80 rounded-2xl" />
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 function SidebarContent({
   onNavigate,
@@ -161,7 +221,10 @@ function SidebarContent({
 export function DashboardShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { data: session, isPending, error, refetch } = authClient.useSession();
-  const { data: activeOrganization } = authClient.useActiveOrganization();
+  const {
+    data: activeOrganization,
+    isPending: isActiveOrganizationPending,
+  } = authClient.useActiveOrganization();
   const signOutMutation = useSignOutMutation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
@@ -194,11 +257,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }, [darkMode]);
 
   if (isPending) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f8f4] text-sm text-[#657067]">
-        Loading your account...
-      </main>
-    );
+    return <DashboardShellSkeleton />;
   }
 
   if (error) {
@@ -259,13 +318,21 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <div className="hidden items-center gap-2 text-xs text-[#8a9489] sm:flex">
               <span>Workspace</span>
               <span aria-hidden="true">/</span>
-              <span className="font-medium text-[#405044]">
-                {activeOrganization?.name ?? "No organization"}
-              </span>
+              <div className="font-medium text-[#405044]">
+                {isActiveOrganizationPending ? (
+                  <SkeletonBlock className="h-3 w-32" />
+                ) : (
+                  activeOrganization?.name ?? "No organization"
+                )}
+              </div>
             </div>
-            <span className="text-sm font-semibold text-[#27342b] sm:hidden">
-              {activeOrganization?.name ?? "No organization"}
-            </span>
+            <div className="text-sm font-semibold text-[#27342b] sm:hidden">
+              {isActiveOrganizationPending ? (
+                <SkeletonBlock className="h-3 w-28" />
+              ) : (
+                activeOrganization?.name ?? "No organization"
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-3">

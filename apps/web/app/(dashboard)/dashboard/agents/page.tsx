@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
@@ -17,8 +18,12 @@ import {
 } from "lucide-react";
 import { authClient } from "@/auth/auth-client";
 import type { Agent } from "@/types/agents";
-import { PageHeading, Panel } from "../../_components/dashboard-ui";
-import { DeleteAgentDialog } from "../../_components/delete-agent";
+import {
+  AgentListSkeleton,
+  DialogLoadingSkeleton,
+  PageHeading,
+  Panel,
+} from "../../_components/dashboard-ui";
 import {
   formatCreatedDate,
   getAgentTone,
@@ -26,6 +31,15 @@ import {
   toneStyles,
 } from "@/utils";
 import { useAgents, useDeleteAgent } from "@/services/agent/agent.service";
+
+const DeleteAgentDialog = dynamic(
+  () =>
+    import("../../_components/delete-agent").then(
+      (module) => module.DeleteAgentDialog,
+    ),
+  { loading: () => <DialogLoadingSkeleton /> },
+);
+
 export default function AgentsPage() {
   const { data: activeOrganization, isPending: isOrganizationPending } =
     authClient.useActiveOrganization();
@@ -77,15 +91,13 @@ export default function AgentsPage() {
       />
 
       {isOrganizationPending ? (
-        <Panel className="p-6 text-sm text-[#879087]">
-          Loading your organization...
-        </Panel>
+        <AgentListSkeleton />
       ) : !organizationId ? (
         <Panel className="p-6 text-sm text-[#879087]">
           Select an organization to view its agents.
         </Panel>
       ) : agentsQuery.isPending ? (
-        <Panel className="p-6 text-sm text-[#879087]">Loading agents...</Panel>
+        <AgentListSkeleton />
       ) : agentsQuery.isError ? (
         <Panel className="flex flex-col items-start gap-3 p-6">
           <p className="text-sm font-semibold text-[#344137]">
@@ -250,19 +262,21 @@ export default function AgentsPage() {
           )}
         </>
       )}
-      <DeleteAgentDialog
-        agentName={agentToDelete?.name ?? null}
-        error={deleteError}
-        isDeleting={deleteAgentMutation.isPending}
-        onConfirm={confirmDeleteAgent}
-        onOpenChange={(open) => {
-          if (!open) {
-            setAgentToDelete(null);
-            setDeleteError("");
-          }
-        }}
-        open={agentToDelete !== null}
-      />
+      {agentToDelete && (
+        <DeleteAgentDialog
+          agentName={agentToDelete.name}
+          error={deleteError}
+          isDeleting={deleteAgentMutation.isPending}
+          onConfirm={confirmDeleteAgent}
+          onOpenChange={(open) => {
+            if (!open) {
+              setAgentToDelete(null);
+              setDeleteError("");
+            }
+          }}
+          open
+        />
+      )}
     </>
   );
 }

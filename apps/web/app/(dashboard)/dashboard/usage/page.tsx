@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -36,8 +37,22 @@ import {
   Panel,
   PanelHeading,
   SecondaryButton,
+  SkeletonBlock,
+  UsagePageSkeleton,
 } from "../../_components/dashboard-ui";
-import { TokenUsageChart } from "../../_components/token-usage-chart";
+
+const TokenUsageChart = dynamic(
+  () =>
+    import("../../_components/token-usage-chart").then(
+      (module) => module.TokenUsageChart,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <SkeletonBlock className="h-[220px] w-full rounded-xl" />
+    ),
+  },
+);
 
 const operationOptions: { value: AnalyticsOperation; label: string }[] = [
   { value: "chat", label: "Chat" },
@@ -195,17 +210,13 @@ export default function UsagePage() {
       />
 
       {isOrganizationPending ? (
-        <Panel className="p-6 text-sm text-[#879087]">
-          Loading your organization...
-        </Panel>
+        <UsagePageSkeleton />
       ) : !organizationId ? (
         <Panel className="p-6 text-sm text-[#879087]">
           Select an organization to view its usage.
         </Panel>
       ) : analyticsQuery.isPending ? (
-        <Panel className="p-6 text-sm text-[#879087]">
-          Loading usage analytics...
-        </Panel>
+        <UsagePageSkeleton />
       ) : analyticsQuery.isError ? (
         <Panel className="flex flex-col items-start gap-3 p-6">
           <p className="text-sm font-semibold text-[#344137]">
@@ -527,15 +538,40 @@ export default function UsagePage() {
                       </TableCell>
                     </TableRow>
                   ))}
+                  {analyticsQuery.isFetchingNextPage &&
+                    Array.from({ length: 3 }, (_, index) => (
+                      <TableRow
+                        className="border-[#f0f2ed]"
+                        key={`activity-skeleton-${index}`}
+                      >
+                        <TableCell className="px-6 py-3.5">
+                          <SkeletonBlock className="h-3 w-24" />
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5">
+                          <SkeletonBlock className="h-3 w-32" />
+                          <SkeletonBlock className="mt-2 h-2.5 w-24" />
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5">
+                          <SkeletonBlock className="h-3 w-28" />
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5">
+                          <SkeletonBlock className="ml-auto h-3 w-16" />
+                        </TableCell>
+                        <TableCell className="px-4 py-3.5">
+                          <SkeletonBlock className="ml-auto h-3 w-12" />
+                        </TableCell>
+                        <TableCell className="px-6 py-3.5">
+                          <SkeletonBlock className="ml-auto h-3 w-16" />
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   {activity.length === 0 && (
                     <TableRow>
                       <TableCell
                         className="px-6 py-10 text-center text-xs text-[#879087]"
                         colSpan={6}
                       >
-                        {analyticsQuery.isFetching
-                          ? "Loading activity..."
-                          : "No usage events match these filters."}
+                        No usage events match these filters.
                       </TableCell>
                     </TableRow>
                   )}

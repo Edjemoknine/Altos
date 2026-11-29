@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, LoaderCircle, RefreshCw } from "lucide-react";
+import { FileText, RefreshCw } from "lucide-react";
 import { Button } from "@repo/ui/components/button";
 import {
   useAgentSources,
@@ -12,7 +12,10 @@ import {
 import type { SourceListProps } from "@/types/agents/configs";
 import { DeleteSourceDialog, type SourceToDelete } from "./DeleteSourceDialog";
 import { SourceItem } from "./SourceItem";
-import { Panel } from "@/app/(dashboard)/_components/dashboard-ui";
+import {
+  Panel,
+  SkeletonBlock,
+} from "@/app/(dashboard)/_components/dashboard-ui";
 
 export function SourceList({
   agentId,
@@ -77,12 +80,21 @@ export function SourceList({
       <div className="border-t border-[#eff1ec] px-5 py-4 sm:px-6">
         {isOrganizationPending ? (
           <div
+            aria-busy="true"
             aria-label="Loading organization"
             className="space-y-3"
             role="status"
           >
-            <div className="h-4 w-40 animate-pulse rounded bg-[#eff1ec]" />
-            <div className="h-10 animate-pulse rounded-xl bg-[#f7f8f5]" />
+            <span className="sr-only">Loading organization...</span>
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="flex items-center gap-3" key={index}>
+                <SkeletonBlock className="size-9 rounded-lg" />
+                <div className="min-w-0 flex-1">
+                  <SkeletonBlock className="h-3 w-40" />
+                  <SkeletonBlock className="mt-2 h-2.5 w-56" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : !organizationId ? (
           <div className="rounded-xl bg-[#f8f9f6] px-4 py-5 text-center">
@@ -94,16 +106,23 @@ export function SourceList({
             </p>
           </div>
         ) : sourcesQuery.isPending ? (
-          <div aria-label="Loading sources" className="space-y-3" role="status">
-            <div className="flex items-center gap-2 text-xs text-[#879087]">
-              <LoaderCircle
-                aria-hidden="true"
-                className="size-3.5 animate-spin"
-              />
-              Loading sources…
-            </div>
-            <div className="h-12 animate-pulse rounded-xl bg-[#f7f8f5]" />
-            <div className="h-12 animate-pulse rounded-xl bg-[#f7f8f5]" />
+          <div
+            aria-busy="true"
+            aria-label="Loading sources"
+            className="space-y-3"
+            role="status"
+          >
+            <span className="sr-only">Loading sources...</span>
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="flex items-center gap-3 py-2" key={index}>
+                <SkeletonBlock className="size-9 rounded-lg" />
+                <div className="min-w-0 flex-1">
+                  <SkeletonBlock className="h-3 w-40" />
+                  <SkeletonBlock className="mt-2 h-2.5 w-56" />
+                </div>
+                <SkeletonBlock className="size-8 rounded-lg" />
+              </div>
+            ))}
           </div>
         ) : sourcesQuery.isError ? (
           <div

@@ -15,6 +15,7 @@ import {
   Field,
   inputClassName,
   Panel,
+  SkeletonBlock,
 } from "@/app/(dashboard)/_components/dashboard-ui";
 import type { SourceListProps } from "@/types/agents/configs";
 
@@ -144,7 +145,7 @@ export function WebsiteCrawlForm({
               </p>
 
               {ingestionQuery.isPending ? (
-                <LoaderCircle className="size-3.5 animate-spin text-[#718567]" />
+                <SkeletonBlock className="h-3 w-16 rounded-full" />
               ) : (
                 <span className="text-xs font-semibold text-[#718567]">
                   {status === "completed"
@@ -162,6 +163,17 @@ export function WebsiteCrawlForm({
               <p className="mt-3 text-xs text-[#a95140]" role="alert">
                 Unable to retrieve ingestion progress.
               </p>
+            ) : ingestionQuery.isPending ? (
+              <div
+                aria-busy="true"
+                aria-label="Loading ingestion progress"
+                className="mt-3"
+                role="status"
+              >
+                <span className="sr-only">Loading ingestion progress...</span>
+                <SkeletonBlock className="h-3 w-3/4" />
+                <SkeletonBlock className="mt-3 h-2 rounded-full" />
+              </div>
             ) : (
               <>
                 <div className="mt-3 flex items-center justify-between">
