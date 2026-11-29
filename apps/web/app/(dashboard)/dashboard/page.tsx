@@ -42,7 +42,7 @@ function formatCost(costMicros: number | null) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 6,
   }).format(costMicros / 1_000_000);
 }
 

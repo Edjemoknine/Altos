@@ -1,6 +1,6 @@
 import { db } from "../../db/index.ts";
 import { usageEvents } from "../../db/schema.ts";
-
+import { calculateUsageCostMicros } from "../../config/usage-pricing.ts";
 export type RecordUsageInput = {
   organizationId: string;
   agentId: string;
@@ -30,13 +30,36 @@ export type RecordUsageInput = {
 };
 
 export async function recordUsage(input: RecordUsageInput) {
-  const { inputTokens, outputTokens, totalTokens, metadata, ...usage } = input;
+  const {
+    inputTokens,
+    outputTokens,
+    totalTokens,
+    metadata,
+    costMicros,
+    measurement,
+    ...usage
+  } = input;
 
   const calculatedTotalTokens =
     totalTokens ??
     (inputTokens != null && outputTokens != null
       ? inputTokens + outputTokens
       : null);
+
+  // Calculate cost from the provider, model, operation and token usage.
+  const calculatedCostMicros =
+    costMicros ??
+    calculateUsageCostMicros({
+      operation: input.operation,
+      model: input.model,
+      inputTokens,
+      outputTokens,
+      pagesProcessed: input.pagesProcessed,
+      audioDurationSeconds: input.audioDurationSeconds,
+    });
+
+  const calculatedMeasurement =
+    measurement ?? (calculatedCostMicros != null ? "measured" : "unavailable");
 
   const [event] = await db
     .insert(usageEvents)
@@ -45,6 +68,8 @@ export async function recordUsage(input: RecordUsageInput) {
       inputTokens: inputTokens ?? null,
       outputTokens: outputTokens ?? null,
       totalTokens: calculatedTotalTokens,
+      costMicros: calculatedCostMicros,
+      measurement: calculatedMeasurement,
       metadata: metadata ?? {},
     })
     .onConflictDoNothing({

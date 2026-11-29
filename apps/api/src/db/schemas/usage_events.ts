@@ -65,7 +65,10 @@ export const usageEvents = pgTable(
     })
       .notNull()
       .default("measured"),
-
+    providerCostMicros: bigint("provider_cost_micros", {
+      mode: "number",
+    }),
+    pricingVersion: integer("pricing_version").notNull().default(1),
     status: varchar("status", {
       enum: ["success", "failed"],
     }).notNull(),
