@@ -90,6 +90,7 @@ export async function ingestDocument({
             inputTokens: usage.inputTokens,
             outputTokens: null,
             totalTokens: usage.totalTokens,
+            chunksProcessed: usage.chunkCount, // Add this
             measurement: "measured",
             requestId,
             idempotencyKey: `document-embedding:${documentId}:${requestId}`,
@@ -119,6 +120,7 @@ export async function ingestDocument({
             status: "failed",
             provider: "openai",
             model: EMBEDDING_MODEL,
+            chunksProcessed: 0,
             measurement: "unavailable",
             requestId,
             idempotencyKey: `document-embedding:${documentId}:${requestId}`,
