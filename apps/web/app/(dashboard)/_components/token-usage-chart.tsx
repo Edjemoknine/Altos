@@ -12,23 +12,6 @@ import {
   YAxis,
 } from "@repo/ui/components/chart";
 
-const usageValues = [
-  38, 55, 44, 63, 49, 72, 58, 77, 61, 85, 69, 52, 75, 89, 66, 78, 57, 95, 73,
-  82, 60, 72, 88, 68, 91, 76, 62, 84, 70, 93,
-];
-
-const chartData = usageValues.map((value, index) => {
-  const date = new Date(Date.UTC(2025, 8, 19 + index));
-  return {
-    date: new Intl.DateTimeFormat("en", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    }).format(date),
-    tokens: value * 1000,
-  };
-});
-
 const chartConfig = {
   tokens: {
     label: "Tokens",
@@ -36,10 +19,31 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function TokenUsageChart() {
+export function TokenUsageChart({
+  data,
+}: {
+  data: { date: string; tokens: number }[];
+}) {
+  const chartData = data.map((item) => ({
+    date: new Intl.DateTimeFormat("en", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${item.date}T00:00:00Z`)),
+    tokens: item.tokens,
+  }));
+  const maxTokens = Math.max(...data.map((item) => item.tokens), 0);
+  const axisMaximum = Math.max(
+    10_000,
+    Math.ceil(maxTokens / 10_000) * 10_000,
+  );
+  const axisTicks = Array.from({ length: 5 }, (_, index) =>
+    Math.round((axisMaximum * index) / 4),
+  );
+
   return (
     <ChartContainer
-      aria-label="Daily token consumption over the last 30 days"
+      aria-label="Daily token consumption"
       className="h-[220px] w-full aspect-auto"
       config={chartConfig}
     >
@@ -58,11 +62,11 @@ export function TokenUsageChart() {
         />
         <YAxis
           axisLine={false}
-          domain={[0, 100000]}
+          domain={[0, axisMaximum]}
           tickFormatter={(value: number) => `${value / 1000}k`}
           tickLine={false}
           tickMargin={8}
-          ticks={[0, 25000, 50000, 75000, 100000]}
+          ticks={axisTicks}
           width={42}
         />
         <ChartTooltip
