@@ -192,7 +192,7 @@ function SidebarContent({
           </Link>
         </div>
         <button
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-white/55 transition hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-white/55 transition hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           disabled={isSigningOut}
           onClick={onSignOut}
           type="button"
@@ -221,10 +221,8 @@ function SidebarContent({
 export function DashboardShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { data: session, isPending, error, refetch } = authClient.useSession();
-  const {
-    data: activeOrganization,
-    isPending: isActiveOrganizationPending,
-  } = authClient.useActiveOrganization();
+  const { data: activeOrganization, isPending: isActiveOrganizationPending } =
+    authClient.useActiveOrganization();
   const signOutMutation = useSignOutMutation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
@@ -322,7 +320,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 {isActiveOrganizationPending ? (
                   <SkeletonBlock className="h-3 w-32" />
                 ) : (
-                  activeOrganization?.name ?? "No organization"
+                  (activeOrganization?.name ?? "No organization")
                 )}
               </div>
             </div>
@@ -330,7 +328,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               {isActiveOrganizationPending ? (
                 <SkeletonBlock className="h-3 w-28" />
               ) : (
-                activeOrganization?.name ?? "No organization"
+                (activeOrganization?.name ?? "No organization")
               )}
             </div>
           </div>
