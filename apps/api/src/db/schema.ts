@@ -22,7 +22,8 @@ export * from "./schemas/ingestion-job.ts";
 export * from "./schemas/conversations.ts";
 export * from "./schemas/messages.ts";
 export * from "./schemas/usage_events.ts";
-
+export * from "./schemas/subscription.ts";
+export * from "./schemas/billing-webhook-event.ts";
 export const relations = defineRelations(
   {
     user,
