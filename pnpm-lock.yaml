@@ -232,6 +232,9 @@ importers:
       '@neondatabase/serverless':
         specifier: ^1.2.0
         version: 1.2.0
+      '@paddle/paddle-node-sdk':
+        specifier: ^3.12.0
+        version: 3.12.0
       '@trigger.dev/sdk':
         specifier: 4.8.8
         version: 4.8.8(ai@7.0.179(zod@4.6.7))(react@19.2.8)(supports-color@10.2.2)(zod@4.6.7)
@@ -308,6 +311,9 @@ importers:
       '@hookform/resolvers':
         specifier: ^7.0.6
         version: 7.0.6(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.2.18)(react@19.2.8))(zod@4.6.7)
+      '@paddle/paddle-js':
+        specifier: ^1.6.6
+        version: 1.6.6
       '@repo/api':
         specifier: workspace:*
         version: link:../api
@@ -2464,6 +2470,13 @@ packages:
 
   '@oxc-project/types@0.153.0':
     resolution: {integrity: sha512-jSNrRIyvPVLL5E1z/tS5zLAprosGz/FuI1PWwEOz59j3E4TTTzSpqKb/RDGqJhhW0QHYISGXxq582wGx6T11Tw==}
+
+  '@paddle/paddle-js@1.6.6':
+    resolution: {integrity: sha512-MHkqW4b7DP6F0HvbNG6HnGcSUdX2znwsvENIqJQuMqTtwcRPo6tTg8m1ail02mAODbFu/wsWUcRdsW7a9DVyTQ==}
+
+  '@paddle/paddle-node-sdk@3.12.0':
+    resolution: {integrity: sha512-xys3kymfnx8uhdO/aKuT5oxX+14SKMB2pv9QT/wDXwuzhghb+5POxOP5GdqXQH7pgAhznCz3AYVJaCIoX//FVw==}
+    engines: {node: '>=20'}
 
   '@phosphor-icons/react@2.1.10':
     resolution: {integrity: sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA==}
@@ -9249,6 +9262,10 @@ snapshots:
   '@opentelemetry/semantic-conventions@1.41.1': {}
 
   '@oxc-project/types@0.153.0': {}
+
+  '@paddle/paddle-js@1.6.6': {}
+
+  '@paddle/paddle-node-sdk@3.12.0': {}
 
   '@phosphor-icons/react@2.1.10(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:

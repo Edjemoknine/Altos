@@ -7,8 +7,8 @@ import agentRoutes from "./routes/agent.routes.ts";
 import organizationRoutes from "./routes/organization.route.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { agentPreviewRoutes } from "./routes/agent-preview.routes.ts";
+import { billingRoute } from "./routes/billing.route.ts";
 
-// Keep this outside authenticated organization routes.
 const app = new Hono().basePath("/api");
 
 // CORS - apply to every route under /api
@@ -47,6 +47,7 @@ app.route("/agents", agentRoutes);
 app.route("/organizations", organizationRoutes);
 app.route("/chat", chatRoutes);
 app.route("/agent-preview", agentPreviewRoutes);
+app.route("/billing", billingRoute);
 
 export type AppType = typeof app;
 
