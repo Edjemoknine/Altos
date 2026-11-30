@@ -1,4 +1,5 @@
 import { features, metrics, stack, workflow } from "@/lib/constants";
+import { PricingSection } from "./pricing-section";
 
 export default function Home() {
   return (
@@ -28,6 +29,9 @@ export default function Home() {
             </a>
             <a className="transition hover:text-white" href="#workflow">
               Workflow
+            </a>
+            <a className="transition hover:text-white" href="#pricing">
+              Pricing
             </a>
             <a className="transition hover:text-white" href="#stack">
               Stack
@@ -77,10 +81,10 @@ export default function Home() {
                 </span>
               </a>
               <a
-                href="#features"
+                href="#pricing"
                 className="rounded-full border border-white/15 px-6 py-3 text-sm font-medium text-white transition hover:border-white/35 hover:bg-white/5"
               >
-                See features
+                View plans
               </a>
             </div>
 
@@ -196,6 +200,8 @@ export default function Home() {
             ))}
           </div>
         </section>
+
+        <PricingSection />
 
         <section
           id="workflow"

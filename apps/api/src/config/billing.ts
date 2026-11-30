@@ -1,9 +1,16 @@
 export type BillingPlanKey = "starter" | "pro" | "enterprise";
-export type BillingInterval = "month" | "year";
+export type BillingInterval = "monthly" | "yearly";
+
+type PaddleBillingInterval = "month" | "year";
+
+const PADDLE_INTERVALS: Record<BillingInterval, PaddleBillingInterval> = {
+  monthly: "month",
+  yearly: "year",
+};
 
 type BillingPlan = {
   productId: string;
-  prices: Partial<Record<BillingInterval, string>>;
+  prices: Partial<Record<PaddleBillingInterval, string>>;
 };
 
 export const BILLING_PLANS: Record<BillingPlanKey, BillingPlan> = {
@@ -35,7 +42,7 @@ export function getPaddlePriceId(
   planKey: BillingPlanKey,
   interval: BillingInterval,
 ): string {
-  const priceId = BILLING_PLANS[planKey].prices[interval];
+  const priceId = BILLING_PLANS[planKey].prices[PADDLE_INTERVALS[interval]];
 
   if (!priceId) {
     throw new Error(

@@ -15,6 +15,14 @@ import {
 
 export const billingRoute = new Hono<OrganizationEnv>();
 
+function isBillingPlanKey(value: unknown): value is BillingPlanKey {
+  return value === "starter" || value === "pro" || value === "enterprise";
+}
+
+function isBillingInterval(value: unknown): value is BillingInterval {
+  return value === "monthly" || value === "yearly";
+}
+
 billingRoute.post(
   "/:organizationId/checkout",
   requireAuth,
@@ -40,16 +48,7 @@ billingRoute.post(
     const planKey = body.planKey;
     const interval = body.interval;
 
-    const validPlans: BillingPlanKey[] = ["starter", "pro", "enterprise"];
-
-    const validIntervals: BillingInterval[] = ["month", "year"];
-
-    if (
-      typeof planKey !== "string" ||
-      !validPlans.includes(planKey as BillingPlanKey) ||
-      typeof interval !== "string" ||
-      !validIntervals.includes(interval as BillingInterval)
-    ) {
+    if (!isBillingPlanKey(planKey) || !isBillingInterval(interval)) {
       return c.json(
         {
           success: false,
@@ -62,10 +61,7 @@ billingRoute.post(
     let priceId: string;
 
     try {
-      priceId = getPaddlePriceId(
-        planKey as BillingPlanKey,
-        interval as BillingInterval,
-      );
+      priceId = getPaddlePriceId(planKey, interval);
     } catch {
       return c.json(
         {

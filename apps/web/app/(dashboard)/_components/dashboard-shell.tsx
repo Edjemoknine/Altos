@@ -224,6 +224,26 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const { data: activeOrganization, isPending: isActiveOrganizationPending } =
     authClient.useActiveOrganization();
   const signOutMutation = useSignOutMutation();
+  const { data: organizations, isPending: isOrganizationsPending } =
+    authClient.useListOrganizations();
+  useEffect(() => {
+    if (
+      !isPending &&
+      !error &&
+      session &&
+      !isOrganizationsPending &&
+      organizations?.length === 0
+    ) {
+      router.replace("/onboarding");
+    }
+  }, [
+    error,
+    isOrganizationsPending,
+    isPending,
+    organizations,
+    router,
+    session,
+  ]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const userName = session?.user.name || session?.user.email || "Account";
@@ -254,7 +274,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     );
   }, [darkMode]);
 
-  if (isPending) {
+  if (isPending || isOrganizationsPending) {
     return <DashboardShellSkeleton />;
   }
 
