@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import type { Context } from "hono";
 
 import { db } from "../db/index.ts";
@@ -17,9 +17,36 @@ import {
   parseCreateFileUploadBody,
   parseCreateSourceBody,
 } from "../validators/source.validation.ts";
+import {
+  assertFeatureAvailable,
+  assertResourceLimit,
+  PlanLimitError,
+} from "../services/payment/plan.service.ts";
 import { createSource as createSourceService } from "../helpers/source.service.ts";
 type SourceContext = Context<OrganizationEnv>;
+async function checkFileSourceLimit(
+  organizationId: string,
+): Promise<PlanLimitError | null> {
+  const [{ totalFiles }] = await db
+    .select({
+      totalFiles: count(),
+    })
+    .from(sources)
+    .where(
+      and(eq(sources.organizationId, organizationId), eq(sources.type, "file")),
+    );
 
+  try {
+    await assertResourceLimit(organizationId, "files", totalFiles);
+    return null;
+  } catch (error) {
+    if (error instanceof PlanLimitError) {
+      return error;
+    }
+
+    throw error;
+  }
+}
 // GET /organizations/:organizationId/agents/:agentId/sources
 export const listSources = async (c: SourceContext) => {
   const { organizationId, agentId } = c.req.param();
@@ -119,6 +146,25 @@ export const createSource = async (c: SourceContext) => {
   }
 
   try {
+    const feature =
+      validation.data.type === "website" ? "websiteCrawling" : "textSources";
+
+    try {
+      await assertFeatureAvailable(organizationId, feature);
+    } catch (error) {
+      if (error instanceof PlanLimitError) {
+        return c.json(
+          {
+            success: false,
+            code: error.code,
+            message: error.message,
+          },
+          403,
+        );
+      }
+
+      throw error;
+    }
     // 1. Create the source.
     const source = await createSourceService({
       organizationId,
@@ -248,6 +294,18 @@ export const createFileUploadUrl = async (c: SourceContext) => {
   }
 
   try {
+    const limitError = await checkFileSourceLimit(organizationId);
+
+    if (limitError) {
+      return c.json(
+        {
+          success: false,
+          code: limitError.code,
+          message: limitError.message,
+        },
+        403,
+      );
+    }
     const result = await createFileUpload({
       organizationId,
       agentId,
