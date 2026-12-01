@@ -1,9 +1,69 @@
-// config/plans.ts
+import type { BillingPlanKey } from "./billing.ts";
+
+export type PlanKey = "free" | BillingPlanKey;
+
+export type PlanLimits = {
+  maxAgents: number | null;
+  maxFiles: number | null;
+  allowWebsiteCrawling: boolean;
+  allowTextSources: boolean;
+};
+
+export type PlanConfig = {
+  name: string;
+  monthlyTokenLimit?: number;
+  limits: PlanLimits;
+};
 
 export const DEFAULT_PLAN = {
   name: "Free",
   monthlyTokenLimit: 100_000,
-} as const;
+
+  limits: {
+    maxAgents: 1,
+    maxFiles: 2,
+    allowWebsiteCrawling: false,
+    allowTextSources: true,
+  },
+} as const satisfies PlanConfig;
+
+export const PLAN_CONFIGS: Record<PlanKey, PlanConfig> = {
+  free: DEFAULT_PLAN,
+
+  starter: {
+    name: "Starter",
+    limits: {
+      maxAgents: 2,
+      maxFiles: 10,
+      allowWebsiteCrawling: true,
+      allowTextSources: true,
+    },
+  },
+
+  pro: {
+    name: "Pro",
+    limits: {
+      maxAgents: 10,
+      maxFiles: 50,
+      allowWebsiteCrawling: true,
+      allowTextSources: true,
+    },
+  },
+
+  enterprise: {
+    name: "Enterprise",
+    limits: {
+      maxAgents: null,
+      maxFiles: null,
+      allowWebsiteCrawling: true,
+      allowTextSources: true,
+    },
+  },
+};
+
+export function isPlanKey(value: string): value is PlanKey {
+  return Object.hasOwn(PLAN_CONFIGS, value);
+}
 
 export const ALTOS_PRICING = {
   chat: {
@@ -27,10 +87,3 @@ export const ALTOS_PRICING = {
     pricePerMinute: 0.02,
   },
 } as const;
-
-/**
- * Returns cost in micro-USD.
- * 1 USD = 1,000,000 micro-USD.
- *
- * Pricing values are USD per 1 million tokens.
- */
