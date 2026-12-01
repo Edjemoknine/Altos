@@ -3,10 +3,13 @@ import { db } from "../db/index.ts";
 import { agents } from "../db/schemas/agent.ts";
 import type { OrganizationEnv } from "../middlewares/organization.middleware.ts";
 import type { AgentSettings, AgentTone } from "../db/schema.ts";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { agentWidgetKeys } from "../db/schema.ts";
 import { generateWidgetKey, hashWidgetKey } from "../utils/widget-key.ts";
-
+import {
+  assertResourceLimit,
+  PlanLimitError,
+} from "../services/payment/plan.service.ts";
 import { randomUUID } from "node:crypto";
 import {
   uploadObject,
@@ -157,7 +160,30 @@ export const createAgent = async (c: AgentContext) => {
       400,
     );
   }
+  // Check the organization's agent quota.
+  const [{ totalAgents }] = await db
+    .select({
+      totalAgents: count(),
+    })
+    .from(agents)
+    .where(eq(agents.organizationId, organizationId));
 
+  try {
+    await assertResourceLimit(organizationId, "agents", totalAgents);
+  } catch (error) {
+    if (error instanceof PlanLimitError) {
+      return c.json(
+        {
+          success: false,
+          code: error.code,
+          message: error.message,
+        },
+        403,
+      );
+    }
+
+    throw error;
+  }
   const [agent] = await db
     .insert(agents)
     .values({
