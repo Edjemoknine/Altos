@@ -96,8 +96,7 @@ export function useTestAgentConversation({
     const userMessageId = Date.now();
     const assistantMessageId = userMessageId + 1;
     let pendingSources:
-      | Extract<ChatStreamEvent, { type: "sources" }>["sources"]
-      | undefined;
+      Extract<ChatStreamEvent, { type: "sources" }>["sources"] | undefined;
 
     setMessages((current) => [
       ...current,
@@ -163,14 +162,17 @@ export function useTestAgentConversation({
         );
       }
     } catch (error) {
-      console.error("Failed to send chat message:", error);
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.";
 
       setMessages((current) =>
         current.map((item) =>
           item.id === assistantMessageId
             ? {
                 ...item,
-                text: "Sorry, something went wrong. Please try again.",
+                text: errorMessage,
               }
             : item,
         ),

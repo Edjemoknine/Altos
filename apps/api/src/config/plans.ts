@@ -17,7 +17,7 @@ export type PlanConfig = {
 
 export const DEFAULT_PLAN = {
   name: "Free",
-  monthlyTokenLimit: 100_000,
+  monthlyTokenLimit: 3_000,
 
   limits: {
     maxAgents: 1,

@@ -9,7 +9,7 @@ import {
   getConversationHistory,
   getVisitorConversation,
 } from "../chat/conversation.service.ts";
-
+import { assertMonthlyTokenLimit } from "../../payment/plan.service.ts";
 import { createMessage } from "../chat/message.service.ts";
 
 import type { MessageSource } from "../../../db/schema.ts";
@@ -110,6 +110,8 @@ export async function* streamChatResponse({
   if (!agent) {
     throw new Error("Agent not found or inactive");
   }
+  // 2. Assert the monthly token limit for the organization.
+  await assertMonthlyTokenLimit(agent.organizationId);
 
   // 3. Create or validate the conversation.
   let conversationIdToUse = conversationId;

@@ -4,7 +4,12 @@ import {
   createUIMessageStreamResponse,
   type UIMessage,
 } from "ai";
+import {
+  assertMonthlyTokenLimit,
+  PlanLimitError,
+} from "../services/payment/plan.service.ts";
 
+import { getActiveAgentByPublicId } from "../services/ai/chat/agent-chat.service.ts";
 import { db } from "../db/index.ts";
 import { agents } from "../db/schema.ts";
 import { streamChatResponse } from "../services/ai/chat/chat.service.ts";
@@ -136,7 +141,36 @@ export async function sendChatMessage(c: Context) {
   if (!input) {
     return c.json({ success: false, message: "Invalid chat request" }, 400);
   }
+  const agent = await getActiveAgentByPublicId(publicId);
 
+  if (!agent) {
+    return c.json(
+      { success: false, message: "Agent not found or inactive" },
+      404,
+    );
+  }
+
+  try {
+    await assertMonthlyTokenLimit(agent.organizationId);
+  } catch (error) {
+    if (error instanceof PlanLimitError) {
+      return c.json(
+        {
+          success: false,
+          code: error.code,
+          message: error.message,
+        },
+        403,
+      );
+    }
+
+    console.error("Widget quota check failed:", error);
+
+    return c.json(
+      { success: false, message: "Unable to verify usage limits" },
+      500,
+    );
+  }
   const stream = createUIMessageStream<PublicChatUIMessage>({
     execute: async ({ writer }) => {
       const textId = "assistant-response";

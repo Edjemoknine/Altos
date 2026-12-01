@@ -10,7 +10,10 @@ import {
 } from "../services/ai/chat/chat.service.ts";
 import { restoreVisitorConversation } from "../services/ai/chat/conversation.service.ts";
 import type { OrganizationEnv } from "../middlewares/organization.middleware.ts";
-
+import {
+  assertMonthlyTokenLimit,
+  PlanLimitError,
+} from "../services/payment/plan.service.ts";
 // Use the same OrganizationEnv import path as your agent controller.
 
 const MAX_MESSAGE_LENGTH = 4000;
@@ -146,6 +149,27 @@ export const sendPreviewMessage = async (c: PreviewContext) => {
       return c.json(
         { success: false, message: "Agent not found or inactive" },
         404,
+      );
+    }
+    try {
+      await assertMonthlyTokenLimit(organizationId);
+    } catch (error) {
+      if (error instanceof PlanLimitError) {
+        return c.json(
+          {
+            success: false,
+            code: error.code,
+            message: error.message,
+          },
+          403,
+        );
+      }
+
+      console.error("Playground quota check failed:", error);
+
+      return c.json(
+        { success: false, message: "Unable to verify usage limits" },
+        500,
       );
     }
 
