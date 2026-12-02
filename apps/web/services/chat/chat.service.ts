@@ -49,6 +49,16 @@ type RestoreConversationInput = {
   visitorId: string;
 };
 
+export class ChatRequestError extends Error {
+  constructor(
+    message: string,
+    public readonly code?: string,
+  ) {
+    super(message);
+    this.name = "ChatRequestError";
+  }
+}
+
 function parseSSEBlock(block: string): ChatStreamEvent | null {
   let eventName = "";
   const dataLines: string[] = [];
@@ -102,8 +112,23 @@ export async function sendChatMessage({
   );
 
   if (!response.ok) {
-    const errorBody = await response.json().catch(() => null);
-    throw new Error(errorBody?.message ?? "Unable to send your message");
+    const errorBody = (await response.json().catch(() => null)) as {
+      code?: string;
+      message?: string;
+      error?: {
+        code?: string;
+        message?: string;
+      };
+    } | null;
+
+    const code = errorBody?.code ?? errorBody?.error?.code;
+
+    const message =
+      errorBody?.message ??
+      errorBody?.error?.message ??
+      "Unable to send your message";
+
+    throw new ChatRequestError(message, code);
   }
 
   if (!response.body) {

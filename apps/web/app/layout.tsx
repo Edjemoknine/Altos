@@ -8,7 +8,7 @@ import {
   Source_Sans_3,
 } from "next/font/google";
 import { cn } from "@repo/ui/lib/utils";
-import { Providers } from "./providers";
+import { Providers } from "./components/providers";
 import { Toaster } from "@repo/ui/components/sonner";
 const sourceSans3Heading = Source_Sans_3({
   subsets: ["latin"],

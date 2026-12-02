@@ -11,7 +11,7 @@ export type PlanLimits = {
 
 export type PlanConfig = {
   name: string;
-  monthlyTokenLimit?: number;
+  monthlyTokenLimit?: number | null;
   limits: PlanLimits;
 };
 
@@ -32,6 +32,8 @@ export const PLAN_CONFIGS: Record<PlanKey, PlanConfig> = {
 
   starter: {
     name: "Starter",
+    monthlyTokenLimit: 50_000,
+
     limits: {
       maxAgents: 2,
       maxFiles: 10,
@@ -42,6 +44,8 @@ export const PLAN_CONFIGS: Record<PlanKey, PlanConfig> = {
 
   pro: {
     name: "Pro",
+    monthlyTokenLimit: 100_000,
+
     limits: {
       maxAgents: 10,
       maxFiles: 50,
@@ -52,6 +56,8 @@ export const PLAN_CONFIGS: Record<PlanKey, PlanConfig> = {
 
   enterprise: {
     name: "Enterprise",
+    monthlyTokenLimit: null,
+
     limits: {
       maxAgents: null,
       maxFiles: null,

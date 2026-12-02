@@ -30,8 +30,7 @@ const EmbedWidgetTab = dynamic(
   { loading: () => <AgentTabPanelSkeleton /> },
 );
 const TestAgentTab = dynamic(
-  () =>
-    import("./chatTab/TestAgentTab").then((module) => module.TestAgentTab),
+  () => import("./chatTab/TestAgentTab").then((module) => module.TestAgentTab),
   { loading: () => <AgentTabPanelSkeleton /> },
 );
 
@@ -45,7 +44,13 @@ const tabs: { id: AgentTab; label: string }[] = [
   { id: "test", label: "Test agent" },
 ];
 
-export function AgentTabs({ agent }: { agent: Agent }) {
+export function AgentTabs({
+  agent,
+  organizationId,
+}: {
+  agent: Agent;
+  organizationId: string;
+}) {
   const [activeTab, setActiveTab] = useState<AgentTab>("configuration");
 
   useEffect(() => {
@@ -92,7 +97,11 @@ export function AgentTabs({ agent }: { agent: Agent }) {
 
         {activeTab === "embed" && <EmbedWidgetTab publicId={agent.publicId} />}
         {activeTab === "test" && (
-          <TestAgentTab agentName={agent.name} agentId={agent.id} />
+          <TestAgentTab
+            agentName={agent.name}
+            agentId={agent.id}
+            organizationId={organizationId}
+          />
         )}
       </AgentApiKeyProvider>
     </>

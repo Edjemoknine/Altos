@@ -8,6 +8,7 @@ import organizationRoutes from "./routes/organization.route.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { agentPreviewRoutes } from "./routes/agent-preview.routes.ts";
 import { billingRoute } from "./routes/billing.route.ts";
+import { paddleWebhookRoute } from "./routes/paddle-webhook.route.ts";
 
 const app = new Hono().basePath("/api");
 
@@ -48,6 +49,7 @@ app.route("/organizations", organizationRoutes);
 app.route("/chat", chatRoutes);
 app.route("/agent-preview", agentPreviewRoutes);
 app.route("/billing", billingRoute);
+app.route("/webhooks/paddle", paddleWebhookRoute);
 
 export type AppType = typeof app;
 

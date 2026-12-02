@@ -3,6 +3,7 @@ import type { ChatMessage } from "@/types/agents";
 
 export type TestChatMessage = ChatMessage & {
   sources?: ChatSource[];
+  upgradeRequired?: boolean;
 };
 
 export function uniqueSourcesByDocument(sources: ChatSource[]) {

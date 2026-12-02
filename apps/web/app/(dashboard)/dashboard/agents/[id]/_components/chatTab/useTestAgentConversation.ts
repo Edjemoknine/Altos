@@ -10,6 +10,7 @@ import type { ChatStreamEvent } from "@/services/chat/chat.service";
 
 import { uniqueSourcesByDocument } from "./test-agent-chat.types";
 import type { TestChatMessage } from "./test-agent-chat.types";
+import { ChatRequestError } from "@/services/chat/chat.service";
 
 type UseTestAgentConversationProps = {
   agentId: string;
@@ -162,6 +163,10 @@ export function useTestAgentConversation({
         );
       }
     } catch (error) {
+      const isMonthlyLimitReached =
+        error instanceof ChatRequestError &&
+        error.code === "MONTHLY_TOKEN_LIMIT_REACHED";
+
       const errorMessage =
         error instanceof Error
           ? error.message
@@ -173,6 +178,7 @@ export function useTestAgentConversation({
             ? {
                 ...item,
                 text: errorMessage,
+                upgradeRequired: isMonthlyLimitReached,
               }
             : item,
         ),

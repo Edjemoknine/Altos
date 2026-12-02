@@ -86,7 +86,10 @@ export default function AgentDetailPage() {
               </Badge>
             }
           />
-          <AgentTabs agent={agent} />
+          <AgentTabs
+            agent={agent}
+            organizationId={activeOrganization.id}
+          />{" "}
         </>
       )}
     </>

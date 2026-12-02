@@ -1,5 +1,5 @@
 import { features, metrics, stack, workflow } from "@/lib/constants";
-import { PricingSection } from "./pricing-section";
+import { PricingSection } from "./components/pricing-section";
 
 export default function Home() {
   return (

@@ -4,7 +4,8 @@ import { db } from "../../db/index.ts";
 import { agents } from "../../db/schemas/agent.ts";
 import { DEFAULT_PLAN } from "../../config/plans.ts";
 import { usageEvents } from "../../db/schema.ts";
-
+import { PLAN_CONFIGS } from "../../config/plans.ts";
+import { getOrganizationPlan } from "../payment/plan.service.ts";
 type AnalyticsPeriod = "30d" | "this_month";
 
 type ActivityFilters = {
@@ -105,7 +106,8 @@ export async function getAnalytics(input: {
   limit: number;
 }) {
   const { organizationId, period, filters, cursor, limit } = input;
-
+  const plan = await getOrganizationPlan(organizationId);
+  const planConfig = PLAN_CONFIGS[plan];
   const range = getDateRange(period);
   const monthRange = getMonthRange();
 
@@ -329,8 +331,10 @@ export async function getAnalytics(input: {
   const periodData = periodSummary[0];
   const monthData = monthlySummary[0];
 
-  const monthlyLimit = DEFAULT_PLAN.monthlyTokenLimit;
+  const monthlyLimit = planConfig.monthlyTokenLimit;
   const monthlyConsumed = monthData?.consumedTokens ?? 0;
+
+  const isUnlimited = monthlyLimit == null;
 
   const hasMore = activityEvents.length > limit;
   const pageItems = hasMore ? activityEvents.slice(0, limit) : activityEvents;
@@ -433,11 +437,15 @@ export async function getAnalytics(input: {
     },
 
     monthlyUsage: {
-      planName: DEFAULT_PLAN.name,
+      planName: planConfig.name,
       consumedTokens: monthlyConsumed,
-      tokenLimit: monthlyLimit,
-      remainingTokens: Math.max(monthlyLimit - monthlyConsumed, 0),
-      percentageUsed: getPercentage(monthlyConsumed, monthlyLimit),
+      tokenLimit: monthlyLimit ?? null,
+      remainingTokens: isUnlimited
+        ? null
+        : Math.max(monthlyLimit - monthlyConsumed, 0),
+      percentageUsed: isUnlimited
+        ? 0
+        : getPercentage(monthlyConsumed, monthlyLimit),
       unmeasuredEvents: monthData?.unmeasuredEvents ?? 0,
       resetsAt: new Date(
         Date.UTC(

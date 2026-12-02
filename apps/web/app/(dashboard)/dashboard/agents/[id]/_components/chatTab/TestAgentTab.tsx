@@ -6,13 +6,19 @@ import { TestAgentComposer } from "./TestAgentComposer";
 import { TestAgentMessages } from "./TestAgentMessages";
 import { useTestAgentConversation } from "./useTestAgentConversation";
 import { Panel } from "@/app/(dashboard)/_components/dashboard-ui";
+import { useRouter } from "next/navigation";
 
 type TestAgentTabProps = {
   agentName: string;
   agentId: string;
+  organizationId: string;
 };
 
-export function TestAgentTab({ agentName, agentId }: TestAgentTabProps) {
+export function TestAgentTab({
+  agentName,
+  agentId,
+  organizationId,
+}: TestAgentTabProps) {
   const {
     addVoicePreview,
     canSendMessage,
@@ -21,6 +27,16 @@ export function TestAgentTab({ agentName, agentId }: TestAgentTabProps) {
     messages,
     sendMessage,
   } = useTestAgentConversation({ agentName, agentId });
+  const router = useRouter();
+  function handleUpgrade(plan: "starter" | "pro") {
+    const params = new URLSearchParams({
+      organizationId,
+      plan,
+      interval: "monthly",
+    });
+
+    router.push(`/billing/checkout?${params.toString()}`);
+  }
   return (
     <Panel className="max-w-3xl overflow-hidden">
       <div className="flex items-center justify-between border-b border-[#eff1ec] px-5 py-4 sm:px-6">
@@ -46,8 +62,11 @@ export function TestAgentTab({ agentName, agentId }: TestAgentTabProps) {
         </span>
       </div>
 
-      <TestAgentMessages isRestoring={isRestoring} messages={messages} />
-
+      <TestAgentMessages
+        isRestoring={isRestoring}
+        messages={messages}
+        onUpgrade={handleUpgrade}
+      />
       <TestAgentComposer
         key={agentId}
         canSendMessage={canSendMessage}

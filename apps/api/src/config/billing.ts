@@ -52,3 +52,14 @@ export function getPaddlePriceId(
 
   return priceId;
 }
+export function getPlanKeyFromPriceId(
+  priceId: string,
+): BillingPlanKey | undefined {
+  for (const [planKey, plan] of Object.entries(BILLING_PLANS)) {
+    if (Object.values(plan.prices).includes(priceId)) {
+      return planKey as BillingPlanKey;
+    }
+  }
+
+  return undefined;
+}

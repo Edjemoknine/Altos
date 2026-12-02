@@ -48,9 +48,7 @@ const TokenUsageChart = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <SkeletonBlock className="h-[220px] w-full rounded-xl" />
-    ),
+    loading: () => <SkeletonBlock className="h-[220px] w-full rounded-xl" />,
   },
 );
 
@@ -132,9 +130,8 @@ export default function UsagePage() {
     limit: 20,
   });
   const analytics = analyticsQuery.data?.pages[0];
-  const activity = analyticsQuery.data?.pages.flatMap(
-    (page) => page.usageEvents.items,
-  ) ?? [];
+  const activity =
+    analyticsQuery.data?.pages.flatMap((page) => page.usageEvents.items) ?? [];
 
   async function exportCsv() {
     if (!organizationId) return;
@@ -222,7 +219,9 @@ export default function UsagePage() {
           <p className="text-sm font-semibold text-[#344137]">
             Unable to load usage analytics
           </p>
-          <p className="text-xs text-[#879087]">{analyticsQuery.error.message}</p>
+          <p className="text-xs text-[#879087]">
+            {analyticsQuery.error.message}
+          </p>
           <Button
             className="rounded-xl border-[#e3e8df] bg-white px-3.5 text-xs font-semibold text-[#455047]"
             onClick={() => void analyticsQuery.refetch()}
@@ -242,7 +241,10 @@ export default function UsagePage() {
               </span>
             </p>
             <div className="flex items-center gap-2">
-              <CalendarDays aria-hidden="true" className="size-4 text-[#71806f]" />
+              <CalendarDays
+                aria-hidden="true"
+                className="size-4 text-[#71806f]"
+              />
               <label className="sr-only" htmlFor="analytics-period">
                 Analytics period
               </label>
@@ -275,7 +277,8 @@ export default function UsagePage() {
                     {formatNumber(analytics.monthlyUsage.consumedTokens)}
                   </span>
                   <span className="text-xs text-[#879087]">
-                    / {formatNumber(analytics.monthlyUsage.tokenLimit)} tokens this month
+                    / {formatNumber(analytics.monthlyUsage.tokenLimit)} tokens
+                    this month
                   </span>
                 </div>
               </div>
@@ -284,7 +287,8 @@ export default function UsagePage() {
                   {analytics.monthlyUsage.percentageUsed}% used
                 </Badge>
                 <p className="mt-2 text-[11px] text-[#939c92]">
-                  {formatNumber(analytics.monthlyUsage.remainingTokens)} tokens remaining
+                  {formatNumber(analytics.monthlyUsage.remainingTokens)} tokens
+                  remaining
                 </p>
               </div>
             </div>
@@ -295,8 +299,12 @@ export default function UsagePage() {
                 value={Math.min(analytics.monthlyUsage.percentageUsed, 100)}
               />
               <div className="mt-3 flex items-center justify-between text-[10px] text-[#a0a89e]">
-                <span>Resets {formatShortDate(analytics.monthlyUsage.resetsAt)}</span>
-                <span>{formatNumber(analytics.monthlyUsage.tokenLimit)} token limit</span>
+                <span>
+                  Resets {formatShortDate(analytics.monthlyUsage.resetsAt)}
+                </span>
+                <span>
+                  {formatNumber(analytics.monthlyUsage.tokenLimit)} token limit
+                </span>
               </div>
             </div>
           </Panel>
@@ -501,7 +509,9 @@ export default function UsagePage() {
                     <TableHead className="px-4 py-3">Event</TableHead>
                     <TableHead className="px-4 py-3">Agent</TableHead>
                     <TableHead className="px-4 py-3">Source</TableHead>
-                    <TableHead className="px-4 py-3 text-right">Tokens</TableHead>
+                    <TableHead className="px-4 py-3 text-right">
+                      Tokens
+                    </TableHead>
                     <TableHead className="px-6 py-3 text-right">
                       Est. cost
                     </TableHead>
@@ -596,8 +606,8 @@ export default function UsagePage() {
             </div>
           </Panel>
           <p className="mt-3 flex items-center gap-1.5 text-[10px] text-[#a0a89e]">
-            <Coins aria-hidden="true" className="size-3.5" /> Costs are estimates
-            and may differ from your final invoice.
+            <Coins aria-hidden="true" className="size-3.5" /> Costs are
+            estimates and may differ from your final invoice.
           </p>
         </>
       ) : null}
