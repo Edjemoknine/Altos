@@ -7,7 +7,22 @@
         "DATABASE_URL",
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
-        "FRONTEND_URL"
+        "FRONTEND_URL",
+        "NEXT_PUBLIC_API_URL",
+        "ENABLE_EXPERIMENTAL_COREPACK",
+        "RESEND_API_KEY",
+        "RESEND_FROM_EMAIL",
+        "OPENAI_API_KEY",
+        "S3_ENDPOINT_URL",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY",
+        "R2_BUCKET_NAME",
+        "R2_PUBLIC_URL",
+        "TRIGGER_SECRET_KEY",
+        "WIDGET_URL",
+        "PADDLE_API_KEY",
+        "PADDLE_ENVIRONMENT",
+        "PADDLE_WEBHOOK_SECRET"
       ]
     }
   }
