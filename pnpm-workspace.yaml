@@ -2,7 +2,6 @@ packages:
   - "apps/*"
   - "packages/*"
 allowBuilds:
-  '@depot/cli': set this to true or false
   esbuild: true
 catalog:
   react: ^19
@@ -17,6 +16,8 @@ minimumReleaseAgeExclude:
   - "@trigger.dev/schema-to-json@4.8.8"
   - trigger.dev@4.8.8
 permissions:
+  '@depot/cli':
+    build: true
   '@trigger.dev/sdk':
     skills: [trigger-authoring-chat-agent, trigger-authoring-tasks, trigger-chat-agent-advanced, trigger-cost-savings, trigger-realtime-and-frontend]
   drizzle-kit:
