@@ -3,8 +3,9 @@ import OpenAI from "openai";
 export const EMBEDDING_MODEL = "text-embedding-3-small";
 export const EMBEDDING_DIMENSIONS = 1536;
 
-const openai = new OpenAI();
-
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 export type EmbeddingResult = {
   vector: number[];
   inputTokens: number;
