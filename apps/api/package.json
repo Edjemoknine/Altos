@@ -58,7 +58,6 @@
     "@types/node": "^26.1.1",
     "drizzle-kit": "1.0.0-rc.5",
     "trigger.dev": "4.8.8",
-    "tsx": "^4.23.0",
-    "typescript": "~5.9.3"
-  }
+    "tsx": "^4.23.0" 
+   }
 }
