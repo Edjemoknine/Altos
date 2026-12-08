@@ -12,7 +12,10 @@ import {
   requireOrganizationRole,
   type OrganizationEnv,
 } from "../middlewares/organization.middleware.ts";
+import { eq } from "drizzle-orm";
 
+import { db } from "../db/index.ts";
+import { subscriptions } from "../db/schema.ts";
 export const billingRoute = new Hono<OrganizationEnv>();
 
 function isBillingPlanKey(value: unknown): value is BillingPlanKey {
@@ -109,5 +112,56 @@ billingRoute.post(
         502,
       );
     }
+  },
+);
+billingRoute.get(
+  "/:organizationId/subscription",
+  requireAuth,
+  requireOrganizationRole(["owner", "member"]),
+  async (c) => {
+    const organizationId = c.req.param("organizationId");
+
+    const [subscription] = await db
+      .select({
+        planKey: subscriptions.planKey,
+        status: subscriptions.status,
+        currentPeriodStart: subscriptions.currentPeriodStart,
+        currentPeriodEnd: subscriptions.currentPeriodEnd,
+        trialStart: subscriptions.trialStart,
+        trialEnd: subscriptions.trialEnd,
+        cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+        canceledAt: subscriptions.canceledAt,
+        metadata: subscriptions.metadata,
+      })
+      .from(subscriptions)
+      .where(eq(subscriptions.organizationId, organizationId))
+      .limit(1);
+
+    if (!subscription) {
+      return c.json({
+        success: true,
+        data: null,
+      });
+    }
+
+    const metadata = subscription.metadata;
+    const billingInterval = metadata.billingInterval;
+
+    return c.json({
+      success: true,
+      data: {
+        planKey: subscription.planKey,
+        status: subscription.status,
+        billingInterval: isBillingInterval(billingInterval)
+          ? billingInterval
+          : null,
+        currentPeriodStart: subscription.currentPeriodStart,
+        currentPeriodEnd: subscription.currentPeriodEnd,
+        trialStart: subscription.trialStart,
+        trialEnd: subscription.trialEnd,
+        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+        canceledAt: subscription.canceledAt,
+      },
+    });
   },
 );

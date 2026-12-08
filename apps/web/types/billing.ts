@@ -11,3 +11,17 @@ export type CreateCheckoutInput = {
 export type CreateCheckoutResponse = {
   transactionId: string;
 };
+export type SubscriptionStatus =
+  "trialing" | "active" | "past_due" | "paused" | "canceled" | "incomplete";
+
+export type SubscriptionResponse = {
+  planKey: string;
+  status: SubscriptionStatus;
+  billingInterval: BillingInterval | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  trialStart: string | null;
+  trialEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  canceledAt: string | null;
+};

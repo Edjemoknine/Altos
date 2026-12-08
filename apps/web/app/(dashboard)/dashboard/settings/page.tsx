@@ -5,7 +5,6 @@ import { Badge } from "@repo/ui/components/badge";
 import { Input } from "@repo/ui/components/input";
 import {
   BadgeCheck,
-  Check,
   CreditCard,
   LockKeyhole,
   Mail,
@@ -31,8 +30,65 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from "../../_components/dashboard-ui";
+import { useSubscription } from "@/hooks/use-subscription";
+import { authClient } from "@/auth/auth-client";
+import type { PlanKey } from "@/types/billing";
+import { useAnalytics } from "@/services/analytics/analytics.service";
+import { useRouter } from "next/navigation";
 
 export default function SettingsPage() {
+  const router = useRouter();
+  const activeOrganizationQuery = authClient.useActiveOrganization();
+
+  const organizationId = activeOrganizationQuery.data?.id;
+
+  const subscriptionQuery = useSubscription({
+    organizationId,
+  });
+
+  const subscription = subscriptionQuery.data;
+  const isFreePlan = subscription === null;
+
+  const subscriptionStatus = subscription?.status;
+  const billingInterval = subscription?.billingInterval;
+
+  const analyticsQuery = useAnalytics({
+    organizationId,
+    period: "this_month",
+    limit: 20,
+  });
+
+  const analytics = analyticsQuery.data?.pages[0];
+
+  const monthlyUsage = analytics?.monthlyUsage;
+  const consumedTokens = monthlyUsage?.consumedTokens ?? 0;
+  const tokenLimit = monthlyUsage?.tokenLimit ?? 0;
+  const percentageUsed = monthlyUsage?.percentageUsed ?? 0;
+  const planKey = subscription?.planKey ?? "free";
+
+  const planDetails = PLAN_CONFIGS[planKey as PlanKey] ?? DEFAULT_PLAN;
+
+  const agentLimit = planDetails.limits.maxAgents;
+  const fileLimit = planDetails.limits.maxFiles;
+
+  const isLoading = subscriptionQuery.isPending || analyticsQuery.isPending;
+
+  const hasError = subscriptionQuery.isError || analyticsQuery.isError;
+
+  const formatLimit = (value: number | null) =>
+    value === null ? "Unlimited" : value.toLocaleString();
+
+  const formatTokens = (value: number) => value.toLocaleString();
+
+  const formatDate = (value: string | null | undefined) =>
+    value
+      ? new Date(value).toLocaleDateString(undefined, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : null;
+  //*************************************** */
   const [profileNotice, setProfileNotice] = useState("");
   const [profileError, setProfileError] = useState(false);
   const [passwordNotice, setPasswordNotice] = useState("");
@@ -259,55 +315,166 @@ export default function SettingsPage() {
               title="Plan & subscription"
               description="Your current workspace plan."
             />
+
             <div className="p-5 sm:p-6">
-              <div className="flex items-start justify-between">
-                <div>
-                  <Badge className="h-auto gap-1.5 rounded-full border-0 bg-[#eff5e9] px-2.5 py-1 text-[10px] font-semibold text-[#64804b]">
-                    <span className="size-1.5 rounded-full bg-[#8ab45e]" />{" "}
-                    Current plan
-                  </Badge>
-                  <h2 className="mt-3 font-heading text-2xl font-semibold text-[#26332a]">
-                    Free
-                  </h2>
-                  <p className="mt-1 text-xs text-[#849084]">
-                    For trying out Altos
-                  </p>
+              {isLoading ? (
+                <div className="space-y-4 animate-pulse">
+                  <div className="h-5 w-24 rounded bg-[#eff1ec]" />
+                  <div className="h-8 w-32 rounded bg-[#eff1ec]" />
+                  <div className="h-4 w-48 rounded bg-[#eff1ec]" />
+                  <div className="h-px bg-[#eff1ec]" />
+                  <div className="h-4 w-full rounded bg-[#eff1ec]" />
+                  <div className="h-4 w-3/4 rounded bg-[#eff1ec]" />
                 </div>
-                <span className="flex size-10 items-center justify-center rounded-xl bg-[#f1f5ed] text-[#64804b]">
-                  <CreditCard aria-hidden="true" className="size-5" />
-                </span>
-              </div>
-              <div className="my-5 border-t border-[#eff1ec]" />
-              <ul className="space-y-3 text-xs text-[#647064]">
-                {[
-                  "100,000 tokens per month",
-                  "Up to 3 AI agents",
-                  "Text and voice support",
-                  "Website knowledge ingestion",
-                ].map((item) => (
-                  <li className="flex items-center gap-2.5" key={item}>
-                    <Check
-                      aria-hidden="true"
-                      className="size-3.5 text-[#7da354]"
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <PrimaryButton
-                className="mt-6 w-full justify-center"
-                onClick={() =>
-                  window.alert(
-                    "Plan upgrades will be available when billing is connected.",
-                  )
-                }
-                type="button"
-              >
-                Upgrade to Pro <span aria-hidden="true">→</span>
-              </PrimaryButton>
-              <p className="mt-3 text-center text-[10px] text-[#9aa398]">
-                Unlock more agents and higher usage limits.
-              </p>
+              ) : hasError ? (
+                <div>
+                  <p className="text-sm text-red-600">
+                    Unable to load your subscription information.
+                  </p>
+
+                  <button
+                    className="mt-3 text-xs font-semibold text-[#64804b]"
+                    onClick={() => {
+                      void subscriptionQuery.refetch();
+                      void analyticsQuery.refetch();
+                    }}
+                    type="button"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <Badge className="h-auto gap-1.5 rounded-full border-0 bg-[#eff5e9] px-2.5 py-1 text-[10px] font-semibold text-[#64804b]">
+                        <span className="size-1.5 rounded-full bg-[#8ab45e]" />
+                        Current plan
+                      </Badge>
+
+                      <h2 className="mt-3 font-heading text-2xl font-semibold capitalize text-[#26332a]">
+                        {planDetails.name}
+                      </h2>
+
+                      <p className="mt-1 text-xs text-[#849084]">
+                        {planKey === "free"
+                          ? "For trying out Altos"
+                          : `${subscription?.billingInterval ?? "Subscription"} billing`}
+                      </p>
+                    </div>
+
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-[#f1f5ed] text-[#64804b]">
+                      <CreditCard aria-hidden="true" className="size-5" />
+                    </span>
+                  </div>
+
+                  {subscription && (
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      <Badge className="capitalize">
+                        {subscription.status.replace("_", " ")}
+                      </Badge>
+
+                      {subscription.cancelAtPeriodEnd && (
+                        <Badge className="border-amber-200 bg-amber-50 text-amber-700">
+                          Cancels at period end
+                        </Badge>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="my-5 border-t border-[#eff1ec]" />
+
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#647064]">
+                          Monthly AI usage
+                        </span>
+
+                        <span className="font-semibold text-[#26332a]">
+                          {formatTokens(consumedTokens)}
+                          {" / "}
+                          {tokenLimit === null
+                            ? "Unlimited"
+                            : formatTokens(tokenLimit)}
+                        </span>
+                      </div>
+
+                      {tokenLimit !== null && tokenLimit > 0 && (
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#eff1ec]">
+                          <div
+                            className="h-full rounded-full bg-[#8ab45e]"
+                            style={{
+                              width: `${Math.min(
+                                (consumedTokens / tokenLimit) * 100,
+                                100,
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <ul className="space-y-3 text-xs text-[#647064]">
+                      <li className="flex items-center justify-between">
+                        <span>AI agents</span>
+                        <span className="font-semibold text-[#344137]">
+                          {formatLimit(agentLimit)}
+                        </span>
+                      </li>
+
+                      <li className="flex items-center justify-between">
+                        <span>Knowledge files</span>
+                        <span className="font-semibold text-[#344137]">
+                          {formatLimit(fileLimit)}
+                        </span>
+                      </li>
+
+                      <li className="flex items-center justify-between">
+                        <span>Website crawling</span>
+                        <span className="font-semibold text-[#344137]">
+                          {planDetails.limits.allowWebsiteCrawling
+                            ? "Included"
+                            : "Not included"}
+                        </span>
+                      </li>
+
+                      <li className="flex items-center justify-between">
+                        <span>Text sources</span>
+                        <span className="font-semibold text-[#344137]">
+                          {planDetails.limits.allowTextSources
+                            ? "Included"
+                            : "Not included"}
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  {subscription?.currentPeriodEnd && (
+                    <p className="mt-4 text-[10px] text-[#849084]">
+                      {subscription.cancelAtPeriodEnd
+                        ? "Access until"
+                        : "Next billing period ends"}{" "}
+                      {formatDate(subscription.currentPeriodEnd)}
+                    </p>
+                  )}
+
+                  <PrimaryButton
+                    className="mt-6 w-full justify-center"
+                    onClick={() => router.push("/#pricing")}
+                    type="button"
+                  >
+                    {planKey === "free" ? "Upgrade your plan" : "Change plan"}
+                    <span aria-hidden="true">→</span>
+                  </PrimaryButton>
+
+                  <p className="mt-3 text-center text-[10px] text-[#9aa398]">
+                    {planKey === "enterprise"
+                      ? "You're on our highest plan."
+                      : "Explore plans to unlock more capacity."}
+                  </p>
+                </>
+              )}
             </div>
           </Panel>
           <Panel className="p-5 sm:p-6">

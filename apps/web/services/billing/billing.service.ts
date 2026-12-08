@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { SubscriptionResponse } from "@/types/billing";
 
 import type {
   CreateCheckoutInput,
@@ -50,6 +51,30 @@ export async function createCheckout(
   } catch (error) {
     throw new Error(
       getErrorMessage(error, "Unable to create checkout. Please try again."),
+    );
+  }
+}
+
+export async function getSubscription(
+  organizationId: string,
+): Promise<SubscriptionResponse | null> {
+  requireApiUrl();
+
+  try {
+    const response = await api.get<ApiResponse<SubscriptionResponse | null>>(
+      `/api/billing/${encodeURIComponent(organizationId)}/subscription`,
+    );
+
+    const result = response.data;
+
+    if (!result.success) {
+      throw new Error(result.message ?? "Unable to fetch subscription.");
+    }
+
+    return result.data ?? null;
+  } catch (error) {
+    throw new Error(
+      getErrorMessage(error, "Unable to fetch subscription. Please try again."),
     );
   }
 }

@@ -4,10 +4,7 @@ import { api, API_URL } from "../api";
 
 export type AnalyticsPeriod = "30d" | "this_month";
 export type AnalyticsOperation =
-  | "chat"
-  | "crawl"
-  | "embedding"
-  | "transcription";
+  "chat" | "crawl" | "embedding" | "transcription";
 export type AnalyticsSource = "widget" | "playground" | "system";
 
 export type AnalyticsFilters = {
@@ -185,7 +182,8 @@ export function useAnalytics(query: AnalyticsQuery) {
       });
     },
     initialPageParam: null as string | null,
-    getNextPageParam: (lastPage) => lastPage.usageEvents.nextCursor ?? undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.usageEvents.nextCursor ?? undefined,
     enabled: Boolean(organizationId),
     staleTime: 30_000,
   });

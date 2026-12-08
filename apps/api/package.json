@@ -19,8 +19,8 @@
     "db:migrate": "drizzle-kit migrate",
     "auth:generate": "pnpm dlx auth@latest generate --config src/auth/auth.ts --output src/db/schemas/auth.ts",
     "dev:trigger": "trigger dev",
-    "deploy:trigger": "trigger deploy"
-  },
+    "deploy:trigger": "trigger deploy --env prod"  
+},
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1170.0",
     "@aws-sdk/s3-request-presigner": "^3.1170.0",

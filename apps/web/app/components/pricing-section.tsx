@@ -108,8 +108,7 @@ export function PricingSection() {
       (organizationsQuery.isPending || activeOrganizationQuery.isPending));
   const accountError =
     sessionQuery.error ||
-    (session &&
-      (organizationsQuery.error || activeOrganizationQuery.error));
+    (session && (organizationsQuery.error || activeOrganizationQuery.error));
 
   function chooseSelection(selection: PlanSelection) {
     setInteractionError("");
@@ -126,9 +125,7 @@ export function PricingSection() {
     const onboardingUrl = getOnboardingUrl(selection);
 
     if (!session) {
-      router.push(
-        `/sign-up?callbackURL=${encodeURIComponent(onboardingUrl)}`,
-      );
+      router.push(`/sign-up?callbackURL=${encodeURIComponent(onboardingUrl)}`);
       return;
     }
 
@@ -224,8 +221,8 @@ export function PricingSection() {
           ))}
         </div>
         <p className="mt-3 text-xs text-[#879087]">
-          Exact prices are managed in Paddle and shown securely at checkout.
-          No discount is advertised because display price amounts are not
+          Exact prices are managed in Paddle and shown securely at checkout. No
+          discount is advertised because display price amounts are not
           configured here.
         </p>
       </div>
@@ -382,12 +379,18 @@ export function PricingSection() {
       </div>
 
       {accountError && (
-        <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-red-700" role="alert">
+        <p
+          className="mx-auto mt-4 max-w-2xl text-center text-sm text-red-700"
+          role="alert"
+        >
           Unable to load your account. Please refresh and try again.
         </p>
       )}
       {interactionError && (
-        <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-red-700" role="alert">
+        <p
+          className="mx-auto mt-4 max-w-2xl text-center text-sm text-red-700"
+          role="alert"
+        >
           {interactionError}
         </p>
       )}
