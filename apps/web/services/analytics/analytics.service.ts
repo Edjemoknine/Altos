@@ -46,8 +46,8 @@ export type AnalyticsResponse = {
   monthlyUsage: {
     planName: string;
     consumedTokens: number;
-    tokenLimit: number;
-    remainingTokens: number;
+    tokenLimit: number | null;
+    remainingTokens: number | null;
     percentageUsed: number;
     unmeasuredEvents: number;
     resetsAt: string;

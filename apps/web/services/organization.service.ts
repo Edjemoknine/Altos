@@ -91,3 +91,22 @@ export async function getOrganizationInvitation(invitationId: string) {
   }
   return data;
 }
+
+export async function getOrganizationOwner(organizationId: string) {
+  const { data, error } = await authClient.organization.listMembers({
+    query: {
+      organizationId,
+      limit: 100,
+    },
+  });
+
+  throwIfError(error);
+  if (!data) {
+    throw new Error("No organization members were returned.");
+  }
+
+  return (
+    data.members.find((member) => member.role.split(",").includes("owner")) ??
+    null
+  );
+}

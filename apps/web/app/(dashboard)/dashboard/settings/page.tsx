@@ -1,6 +1,12 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { Badge } from "@repo/ui/components/badge";
 import { Input } from "@repo/ui/components/input";
 import {
@@ -17,7 +23,6 @@ import {
   profileSchema,
 } from "@/schemas/profile";
 import type {
-  AvatarFile,
   PasswordChangeFormValues,
   ProfileFormValues,
 } from "@/types/profile";
@@ -31,51 +36,53 @@ import {
   SecondaryButton,
 } from "../../_components/dashboard-ui";
 import { useSubscription } from "@/hooks/use-subscription";
+import { useOrganizationOwner } from "@/hooks/use-organization-owner";
 import { authClient } from "@/auth/auth-client";
-import type { PlanKey } from "@/types/billing";
 import { useAnalytics } from "@/services/analytics/analytics.service";
 import { useRouter } from "next/navigation";
-import { PLAN_CONFIGS, DEFAULT_PLAN } from "@repo/shared";
-
+import { PLAN_CONFIGS, DEFAULT_PLAN, type PlanKey } from "@repo/shared";
+import { uploadUserAvatar } from "@/services/user/user.service";
+function isPlanKey(value: unknown): value is PlanKey {
+  return (
+    value === "free" ||
+    value === "starter" ||
+    value === "pro" ||
+    value === "enterprise"
+  );
+}
 export default function SettingsPage() {
   const router = useRouter();
   const activeOrganizationQuery = authClient.useActiveOrganization();
-
   const organizationId = activeOrganizationQuery.data?.id;
-
+  const organizationOwnerQuery = useOrganizationOwner(organizationId);
   const subscriptionQuery = useSubscription({
     organizationId,
   });
-
   const subscription = subscriptionQuery.data;
-  const isFreePlan = subscription === null;
-
-  const subscriptionStatus = subscription?.status;
-  const billingInterval = subscription?.billingInterval;
-
   const analyticsQuery = useAnalytics({
     organizationId,
     period: "this_month",
     limit: 20,
   });
-
   const analytics = analyticsQuery.data?.pages[0];
-
+  const planKey: PlanKey = isPlanKey(subscription?.planKey)
+    ? subscription.planKey
+    : "free";
+  const planDetails = PLAN_CONFIGS[planKey] ?? DEFAULT_PLAN;
   const monthlyUsage = analytics?.monthlyUsage;
   const consumedTokens = monthlyUsage?.consumedTokens ?? 0;
-  const tokenLimit = monthlyUsage?.tokenLimit ?? 0;
-  const percentageUsed = monthlyUsage?.percentageUsed ?? 0;
-  const planKey = subscription?.planKey ?? "free";
-
-  const planDetails = PLAN_CONFIGS[planKey as PlanKey] ?? DEFAULT_PLAN;
-
+  const tokenLimit = monthlyUsage?.tokenLimit ?? planDetails.monthlyTokenLimit;
   const agentLimit = planDetails.limits.maxAgents;
   const fileLimit = planDetails.limits.maxFiles;
+  const hasOrganization = Boolean(organizationId);
+  const isLoading =
+    activeOrganizationQuery.isPending ||
+    (hasOrganization &&
+      (subscriptionQuery.isPending || analyticsQuery.isPending));
 
-  const isLoading = subscriptionQuery.isPending || analyticsQuery.isPending;
-
-  const hasError = subscriptionQuery.isError || analyticsQuery.isError;
-
+  const hasError =
+    activeOrganizationQuery.error ||
+    (hasOrganization && (subscriptionQuery.isError || analyticsQuery.isError));
   const formatLimit = (value: number | null) =>
     value === null ? "Unlimited" : value.toLocaleString();
 
@@ -89,7 +96,16 @@ export default function SettingsPage() {
           year: "numeric",
         })
       : null;
-  //*************************************** */
+  //****************************************************************************************** */
+  const sessionQuery = authClient.useSession();
+  const currentUser = sessionQuery.data?.user;
+  const [profileName, setProfileName] = useState("");
+
+  useEffect(() => {
+    if (currentUser) {
+      setProfileName(currentUser.name ?? "");
+    }
+  }, [currentUser]);
   const [profileNotice, setProfileNotice] = useState("");
   const [profileError, setProfileError] = useState(false);
   const [passwordNotice, setPasswordNotice] = useState("");
@@ -97,15 +113,21 @@ export default function SettingsPage() {
   const [avatarName, setAvatarName] = useState("");
   const [avatarError, setAvatarError] = useState(false);
   const avatarInput = useRef<HTMLInputElement>(null);
-
-  function saveProfile(event: FormEvent<HTMLFormElement>) {
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const values: ProfileFormValues = {
-      name: String(form.get("name") ?? ""),
-      email: String(form.get("email") ?? ""),
-    };
-    const result = profileSchema.safeParse(values);
+
+    if (!currentUser) {
+      setProfileError(true);
+      setProfileNotice("Unable to load your account information.");
+      return;
+    }
+
+    const result = profileSchema.safeParse({
+      name: profileName,
+      email: currentUser.email,
+    });
+
     if (!result.success) {
       setProfileError(true);
       setProfileNotice(
@@ -114,53 +136,114 @@ export default function SettingsPage() {
       return;
     }
 
+    setIsSavingProfile(true);
     setProfileError(false);
-    setProfileNotice("Your profile changes have been saved in this demo.");
-  }
+    setProfileNotice("");
 
-  function changePassword(event: FormEvent<HTMLFormElement>) {
+    try {
+      const { error } = await authClient.updateUser({
+        name: result.data.name,
+      });
+
+      if (error) {
+        setProfileError(true);
+        setProfileNotice(error.message ?? "Unable to update your profile.");
+        return;
+      }
+
+      setProfileNotice("Your profile has been updated successfully.");
+    } catch {
+      setProfileError(true);
+      setProfileNotice("Something went wrong. Please try again.");
+    } finally {
+      setIsSavingProfile(false);
+    }
+  }
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const form = new FormData(event.currentTarget);
+
     const values: PasswordChangeFormValues = {
       currentPassword: String(form.get("current-password") ?? ""),
       newPassword: String(form.get("new-password") ?? ""),
       confirmPassword: String(form.get("confirm-password") ?? ""),
     };
+
     const result = passwordChangeSchema.safeParse(values);
+
     if (!result.success) {
       setPasswordError(true);
+
       const mismatch = result.error.issues.find(
         (issue) => issue.path[0] === "confirmPassword",
       );
+
       setPasswordNotice(
         mismatch?.message ??
           result.error.issues[0]?.message ??
           "Unable to update your password.",
       );
+
       return;
     }
 
     setPasswordError(false);
-    setPasswordNotice("Password reset saved for this demo account.");
-    event.currentTarget.reset();
+    setPasswordNotice("");
+
+    try {
+      const { error } = await authClient.changePassword({
+        currentPassword: result.data.currentPassword,
+        newPassword: result.data.newPassword,
+        revokeOtherSessions: true,
+      });
+
+      if (error) {
+        setPasswordError(true);
+        setPasswordNotice(error.message ?? "Unable to update your password.");
+        return;
+      }
+
+      setPasswordNotice("Your password has been updated successfully.");
+      event.currentTarget.reset();
+    } catch {
+      setPasswordError(true);
+      setPasswordNotice("Something went wrong. Please try again.");
+    }
   }
 
-  function selectAvatar(event: ChangeEvent<HTMLInputElement>) {
-    const file: AvatarFile | undefined = event.target.files?.[0];
+  async function selectAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
     if (!file) return;
+
     const result = avatarFileSchema.safeParse(file);
+
     if (!result.success) {
       setAvatarError(true);
-      setAvatarName(
-        result.error.issues[0]?.message ??
-          "Choose an image file to update your avatar.",
-      );
+      setAvatarName(result.error.issues[0]?.message ?? "Choose a valid image.");
       event.target.value = "";
       return;
     }
 
     setAvatarError(false);
-    setAvatarName(`${file.name} selected. Avatar upload is a demo preview.`);
+    setAvatarName("Uploading avatar...");
+
+    try {
+      await uploadUserAvatar(file);
+
+      // Refresh the Better Auth session so the new image is displayed.
+      await authClient.getSession();
+
+      setAvatarName("Avatar updated successfully.");
+    } catch (error) {
+      setAvatarError(true);
+      setAvatarName(
+        error instanceof Error ? error.message : "Unable to upload avatar.",
+      );
+    } finally {
+      event.target.value = "";
+    }
   }
 
   return (
@@ -180,69 +263,103 @@ export default function SettingsPage() {
             />
             <form className="space-y-5 p-5 sm:p-6" onSubmit={saveProfile}>
               <div className="flex items-center gap-4">
-                <span className="flex size-14 items-center justify-center rounded-2xl bg-[#dce9d0] text-sm font-semibold text-[#42613b]">
-                  JD
+                <span className="flex size-14 items-center justify-center overflow-hidden rounded-2xl bg-[#dce9d0] text-sm font-semibold text-[#42613b]">
+                  {currentUser?.image ? (
+                    <img
+                      alt="Profile avatar"
+                      className="size-full object-cover"
+                      src={currentUser.image}
+                    />
+                  ) : (
+                    currentUser?.name
+                      ?.split(" ")
+                      .map((part) => part[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase() || "?"
+                  )}
                 </span>
+
                 <div>
                   <Input
-                    accept="image/*"
+                    accept="image/png,image/jpeg,image/webp"
                     className="sr-only"
                     onChange={selectAvatar}
                     ref={avatarInput}
                     type="file"
                   />
+
                   <SecondaryButton
                     onClick={() => avatarInput.current?.click()}
                     type="button"
                   >
-                    <Upload aria-hidden="true" className="size-3.5" /> Upload
-                    avatar
+                    <Upload aria-hidden="true" className="size-3.5" />
+                    Upload avatar
                   </SecondaryButton>
+
                   <p
                     aria-live="polite"
-                    className={`mt-1.5 text-[10px] ${avatarError ? "text-[#b75d47]" : "text-[#929b90]"}`}
+                    className={`mt-1.5 text-[10px] ${
+                      avatarError ? "text-[#b75d47]" : "text-[#929b90]"
+                    }`}
                   >
-                    {avatarName || "JPG, PNG or GIF. 2 MB max."}
+                    {avatarName || "JPG, PNG or WebP. 2 MB max."}
                   </p>
                 </div>
               </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="profile-name" label="Full name">
                   <Input
                     autoComplete="name"
                     className={inputClassName}
-                    defaultValue="Jordan Davis"
                     id="profile-name"
                     name="name"
+                    onChange={(event) => setProfileName(event.target.value)}
                     required
+                    value={profileName}
+                    disabled={sessionQuery.isPending}
                   />
                 </Field>
+
                 <Field id="profile-email" label="Email address">
                   <div className="relative">
                     <Input
                       autoComplete="email"
                       className={`${inputClassName} pr-28`}
-                      defaultValue="jordan@acme.com"
                       id="profile-email"
                       name="email"
-                      required
+                      readOnly
+                      value={currentUser?.email ?? ""}
+                      disabled={sessionQuery.isPending}
                       type="email"
                     />
-                    <Badge className="absolute right-2 top-1/2 h-auto -translate-y-1/2 gap-1 rounded-full border-0 bg-[#eff5e9] px-2 py-1 text-[9px] font-semibold text-[#66834e]">
-                      <BadgeCheck aria-hidden="true" className="size-3" />{" "}
-                      Verified
-                    </Badge>
+
+                    {currentUser?.emailVerified && (
+                      <Badge className="absolute right-2 top-1/2 h-auto -translate-y-1/2 gap-1 rounded-full border-0 bg-[#eff5e9] px-2 py-1 text-[9px] font-semibold text-[#66834e]">
+                        <BadgeCheck aria-hidden="true" className="size-3" />
+                        Verified
+                      </Badge>
+                    )}
                   </div>
                 </Field>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eff1ec] pt-4">
                 <p
                   aria-live="polite"
-                  className={`text-xs ${profileError ? "text-[#b75d47]" : "text-[#5f7e49]"}`}
+                  className={`text-xs ${
+                    profileError ? "text-[#b75d47]" : "text-[#5f7e49]"
+                  }`}
                 >
                   {profileNotice}
                 </p>
-                <PrimaryButton type="submit">Save changes</PrimaryButton>
+
+                <PrimaryButton
+                  type="submit"
+                  disabled={isSavingProfile || sessionQuery.isPending}
+                >
+                  {isSavingProfile ? "Saving..." : "Save changes"}
+                </PrimaryButton>
               </div>
             </form>
           </Panel>
@@ -482,15 +599,59 @@ export default function SettingsPage() {
             <span className="flex size-9 items-center justify-center rounded-xl bg-[#f1f5ed] text-[#64804b]">
               <UserRound aria-hidden="true" className="size-4" />
             </span>
+
             <h2 className="mt-3 text-sm font-semibold text-[#344137]">
               Workspace owner
             </h2>
+
             <p className="mt-1 text-xs text-[#879087]">
-              You’re managing the Acme Corporation workspace.
+              {activeOrganizationQuery.data?.name ?? "Your workspace"}
             </p>
-            <div className="mt-4 flex items-center gap-2 border-t border-[#eff1ec] pt-4 text-xs text-[#667266]">
-              <Mail aria-hidden="true" className="size-3.5 text-[#919a90]" />
-              jordan@acme.com
+
+            <div className="mt-4 border-t border-[#eff1ec] pt-4">
+              {organizationOwnerQuery.isPending && organizationId ? (
+                <p className="text-xs text-[#879087]">
+                  Loading owner information...
+                </p>
+              ) : organizationOwnerQuery.isError ? (
+                <p className="text-xs text-red-600">
+                  Unable to load workspace owner information.
+                </p>
+              ) : organizationOwnerQuery.data ? (
+                <div className="flex items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#dce9d0] text-xs font-semibold text-[#42613b]">
+                    {organizationOwnerQuery.data.user.image ? (
+                      <img
+                        src={organizationOwnerQuery.data.user.image}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      organizationOwnerQuery.data.user.name
+                        ?.split(" ")
+                        .map((part) => part[0])
+                        .join("")
+                        .slice(0, 2)
+                        .toUpperCase() || "?"
+                    )}
+                  </span>
+
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-[#344137]">
+                      {organizationOwnerQuery.data.user.name}
+                    </p>
+                    <p className="truncate text-[10px] text-[#879087]">
+                      {organizationOwnerQuery.data.user.email}
+                    </p>
+                  </div>
+
+                  <Badge className="ml-auto shrink-0">Owner</Badge>
+                </div>
+              ) : (
+                <p className="text-xs text-[#879087]">
+                  No workspace owner information found.
+                </p>
+              )}
             </div>
           </Panel>
         </div>

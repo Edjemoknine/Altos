@@ -2,6 +2,8 @@ import { Hono } from "hono";
 
 import { requireAuth, type AppEnv } from "../middlewares/auth.middleware.ts";
 
+import { uploadUserAvatar } from "../controllers/user.controller.ts";
+
 const userRoutes = new Hono<AppEnv>();
 
 userRoutes.use("*", requireAuth);
@@ -23,5 +25,6 @@ userRoutes.get("/session", (c) => {
     session,
   });
 });
+userRoutes.post("/avatar", uploadUserAvatar);
 
 export default userRoutes;
