@@ -36,6 +36,7 @@
     "@babel/preset-typescript": "8.0.1",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
+    "@repo/shared": "workspace:*",
     "@tailwindcss/postcss": "catalog:",
     "@types/node": "26.4.1",
     "@types/react": "19.2.18",

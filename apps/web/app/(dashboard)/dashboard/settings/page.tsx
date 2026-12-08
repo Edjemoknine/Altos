@@ -35,6 +35,7 @@ import { authClient } from "@/auth/auth-client";
 import type { PlanKey } from "@/types/billing";
 import { useAnalytics } from "@/services/analytics/analytics.service";
 import { useRouter } from "next/navigation";
+import { PLAN_CONFIGS, DEFAULT_PLAN } from "@repo/shared";
 
 export default function SettingsPage() {
   const router = useRouter();

@@ -53,6 +53,7 @@
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
+    "@repo/shared": "workspace:*",
     "@trigger.dev/build": "4.8.8",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.1.1",
